@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+
+class CustomerController extends Controller
+{
+    public function index(Request $request)
+    {
+        $search = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+
+        $customers = User::where('role', 'customer')
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('email', 'like', $like));
+            })
+            ->withCount('orders')
+            ->withSum(['orders as spent' => fn ($q) => $q->where('status', 'completed')], 'total')
+            ->latest()->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.customers.index', compact('customers', 'search'));
+    }
+
+    public function show(User $customer)
+    {
+        abort_unless($customer->role === 'customer', 404);
+
+        return view('admin.customers.show', [
+            'customer' => $customer,
+            'orders' => $customer->orders()->latest()->latest('id')->paginate(15),
+            'totalOrders' => $customer->orders()->count(),
+            'completedOrders' => $customer->orders()->where('status', 'completed')->count(),
+            'spent' => (float) $customer->orders()->where('status', 'completed')->sum('total'),
+        ]);
+    }
+}

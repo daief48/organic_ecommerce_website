@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif, 'Segoe UI Emoji', 'Noto Color Emoji';
+    --font-display: 'Noto Serif Bengali', 'Times New Roman', serif;
+
+    /* leaf scale is built around the logo green (#1d4d28) */
+    --color-leaf-50: #f2f7f2;
+    --color-leaf-100: #e2eee3;
+    --color-leaf-200: #c3dcc6;
+    --color-leaf-300: #94c09b;
+    --color-leaf-400: #5f9d6a;
+    --color-leaf-500: #3c7f49;
+    --color-leaf-600: #2b6637;
+    --color-leaf-700: #1d4d28;
+    --color-leaf-800: #173f21;
+    --color-leaf-900: #10301a;
+
+    /* honey accent */
+    --color-sun-100: #fdf1d3;
+    --color-sun-300: #f8cf63;
+    --color-sun-400: #efb32c;
+    --color-sun-600: #a86f08;
+
+    --color-clay-100: #fbe6dc;
+    --color-clay-500: #e0663f;
+    --color-clay-600: #c44f2b;
+
+    --color-cream: #f6f8f4;
+
+    /* grey-green of the logo dots and swoosh */
+    --color-sage: #c7d1c6;
+    --font-brand: 'Times New Roman', Tinos, Georgia, serif;
+    --color-ink: #1b2b22;
+
+    --shadow-soft: 0 1px 2px rgb(16 48 26 / .04), 0 8px 24px -8px rgb(16 48 26 / .10);
+    --shadow-lift: 0 18px 40px -16px rgb(16 48 26 / .28);
+}
+
+@layer base {
+    body { @apply bg-cream text-ink antialiased; }
+    h1, h2, h3 { @apply font-bold; }
+    [x-cloak] { display: none !important; }
+    button, [type='submit'] { cursor: pointer; }
+}
+
+@layer components {
+    .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold leading-none transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf-500 disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply bg-leaf-700 text-white shadow-soft hover:bg-leaf-800 hover:-translate-y-0.5; }
+    .btn-accent { @apply bg-sun-400 text-leaf-900 hover:bg-sun-300 hover:-translate-y-0.5; }
+    .btn-outline { @apply border border-leaf-200 bg-white text-leaf-800 hover:border-leaf-500 hover:bg-leaf-50; }
+    .btn-danger { @apply bg-clay-100 text-clay-600 hover:bg-clay-600 hover:text-white; }
+    .btn-sm { @apply px-3.5 py-2 text-xs; }
+    .btn-lg { @apply px-7 py-3.5 text-base; }
+
+    .card { @apply rounded-3xl border border-leaf-100 bg-white shadow-soft; }
+    .card-body { @apply p-5 sm:p-6; }
+
+    .label { @apply mb-1.5 block text-sm font-semibold text-leaf-900; }
+    .input { @apply w-full rounded-2xl border border-leaf-200 bg-white px-4 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink/35 focus:border-leaf-500 focus:ring-4 focus:ring-leaf-100; }
+    textarea.input { @apply min-h-24; }
+    .checkbox { @apply size-4 rounded accent-leaf-700; }
+    .error { @apply mt-1 text-xs font-medium text-clay-600; }
+
+    .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold leading-none; }
+    .badge-green { @apply bg-leaf-100 text-leaf-800; }
+    .badge-yellow { @apply bg-sun-100 text-sun-600; }
+    .badge-red { @apply bg-clay-100 text-clay-600; }
+    .badge-gray { @apply bg-slate-100 text-slate-600; }
+    .badge-blue { @apply bg-sky-100 text-sky-700; }
+
+    .table-wrap { @apply overflow-x-auto; }
+    .table { @apply w-full text-left text-sm; }
+    .table th { @apply whitespace-nowrap border-b border-leaf-100 bg-leaf-50/70 px-4 py-3 font-semibold text-leaf-800; }
+    .table td { @apply border-b border-leaf-100/70 px-4 py-3 align-middle; }
+    .table tbody tr:hover { @apply bg-leaf-50/40; }
+
+    .section-title { @apply font-display text-2xl text-leaf-900 sm:text-3xl; }
+    .eyebrow { @apply text-xs font-bold uppercase tracking-[.2em] text-sun-600; }
+}
+
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-14px) rotate(3deg); } }
+.animate-float { animation: float 6s ease-in-out infinite; }
+
+
+
+/* ---------- brand atmosphere ---------- */
+.site main { background: radial-gradient(50rem 24rem at 100% 0, #e2eee3, transparent 70%), radial-gradient(36rem 20rem at 0 12rem, #c7d1c655, transparent 70%); }
+.card { transition: box-shadow .35s ease, translate .35s ease, border-color .35s ease; }
+.site main a.card:hover, .site main article.card:hover { border-color: var(--color-leaf-300); }
+
+.btn { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary { background-image: linear-gradient(120deg, #1d4d28, #2b6637 60%, #1d4d28); }
+.btn-primary::after, .btn-accent::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, #ffffff55 50%, transparent 65%); translate: -120% 0; transition: translate .6s ease; }
+.btn-primary:hover::after, .btn-accent:hover::after { translate: 120% 0; }
+.btn:active { scale: .96; }
+
+/* logo style flourish under centred section headings */
+.site .text-center > .section-title::after { content: ''; display: block; width: 5.5rem; height: .55rem; margin: .5rem auto 0; border-radius: 0 0 100% 100%; background: linear-gradient(90deg, transparent, var(--color-sage) 30%, var(--color-leaf-500), var(--color-sage) 70%, transparent); }
+
+.nav-link { position: relative; }
+.nav-link::after { content: ''; position: absolute; left: .9rem; right: .9rem; bottom: .15rem; height: 2px; border-radius: 2px; background: var(--color-leaf-600); scale: 0 1; transition: scale .3s ease; }
+.nav-link:hover::after, .nav-link[aria-current]::after { scale: 1 1; }
+
+.hero-forest { background: radial-gradient(45rem 30rem at 82% 40%, #3c7f4999, transparent 65%), radial-gradient(30rem 20rem at 8% 0, #2b663799, transparent 70%), linear-gradient(135deg, #0b2412, #143a1e 55%, #1d4d28); }
+.dot-grid { background-image: radial-gradient(#ffffff1f 1px, transparent 1.5px); background-size: 26px 26px; }
+.glass { background: #ffffff14; border: 1px solid #ffffff26; backdrop-filter: blur(10px); }
+.text-shimmer { background: linear-gradient(100deg, #f8cf63 20%, #fff3cf 40%, #efb32c 60%, #f8cf63 80%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 6s linear infinite; }
+
+/* ---------- motion ---------- */
+.reveal { opacity: 0; transform: translateY(26px) scale(.98); }
+.reveal.reveal-in { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
+.rise { animation: rise .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+.drift { animation: drift linear infinite; }
+.sway { animation: sway 5s ease-in-out infinite; transform-origin: 50% 100%; }
+.spin-slow { animation: spin 40s linear infinite; }
+.pop { animation: pop .7s .3s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+.marquee { animation: marquee 30s linear infinite; }
+.marquee-wrap:hover .marquee { animation-play-state: paused; }
+.bee-flight { left: 46%; top: 12%; animation: bee-flight 18s ease-in-out infinite; }
+.wing { animation: wing .12s linear infinite alternate; transform-origin: 50% 100%; transform-box: fill-box; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(34px); } }
+@keyframes shimmer { to { background-position: -250% 0; } }
+@keyframes drift { 0% { transform: translate(0, -10vh) rotate(0); opacity: 0; } 12%, 85% { opacity: var(--leaf-opacity, .35); } 100% { transform: translate(6rem, 80vh) rotate(300deg); opacity: 0; } }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes pop { from { scale: 0; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes wing { to { transform: scaleY(.55); } }
+@keyframes bee-flight {
+    0%, 100% { left: 46%; top: 12%; transform: rotate(6deg); }
+    25% { left: 88%; top: 20%; transform: rotate(14deg); }
+    50% { left: 72%; top: 70%; transform: rotate(-10deg); }
+    75% { left: 50%; top: 56%; transform: rotate(-14deg); }
+}
+
+.scroll-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 70; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--color-leaf-500), var(--color-sun-400)); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    .drift, .scroll-progress { display: none; }
+}
+@media print { .no-print, .scroll-progress { display: none !important; } body { background: #fff; } .reveal { opacity: 1 !important; transform: none !important; } }

@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Models\User;
+use App\Services\OrderService;
+use DomainException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class OrderController extends Controller
+{
+    public function index(Request $request)
+    {
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(array_keys(Order::STATUSES))],
+            'q' => ['nullable', 'string', 'max:100'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $query = Order::query()
+            ->when($filters['q'] ?? null, function ($query, $term) {
+                $like = '%'.addcslashes(trim($term), '%_\\').'%';
+                $query->where(fn ($q) => $q->where('order_number', 'like', $like)
+                    ->orWhere('customer_name', 'like', $like)
+                    ->orWhere('phone', 'like', $like));
+            })
+            ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
+            ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to));
+
+        $counts = (clone $query)->selectRaw('status, COUNT(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
+
+        $orders = $query
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->latest()->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.orders.index', compact('orders', 'counts', 'filters'));
+    }
+
+    public function show(Order $order)
+    {
+        $order->load(['items', 'histories.user', 'zone', 'deliveryPerson', 'user']);
+        $riders = User::where('role', 'delivery')->where('is_active', true)->orderBy('name')->get();
+
+        return view('admin.orders.show', compact('order', 'riders'));
+    }
+
+    public function invoice(Order $order)
+    {
+        $order->load(['items', 'zone']);
+
+        return view('admin.orders.invoice', compact('order'));
+    }
+
+    public function status(Request $request, Order $order, OrderService $orders)
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(array_keys(Order::STATUSES))],
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        try {
+            $orders->changeStatus($order, $data['status'], $request->user(), $data['note'] ?? null);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'অর্ডারের অবস্থা হালনাগাদ হয়েছে: '.$order->status_label);
+    }
+
+    public function assign(Request $request, Order $order)
+    {
+        $data = $request->validate([
+            'delivery_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'delivery')->where('is_active', true)],
+            'courier_name' => ['nullable', 'string', 'max:100'],
+        ], [
+            'delivery_user_id.exists' => 'সক্রিয় ডেলিভারি কর্মী নির্বাচন করুন।',
+        ]);
+
+        if (in_array($order->status, ['completed', 'cancelled'], true)) {
+            return back()->with('error', 'সম্পন্ন বা বাতিল অর্ডারে ডেলিভারি পরিবর্তন করা যাবে না।');
+        }
+        if (! empty($data['delivery_user_id']) && ! empty($data['courier_name'])) {
+            return back()->with('error', 'ডেলিভারি কর্মী অথবা কুরিয়ার — যেকোনো একটি দিন।');
+        }
+
+        $order->update([
+            'delivery_user_id' => $data['delivery_user_id'] ?? null,
+            'courier_name' => $data['courier_name'] ?? null,
+        ]);
+
+        return back()->with('success', 'ডেলিভারির দায়িত্ব সংরক্ষণ করা হয়েছে।');
+    }
+
+    /** Mark a bKash / Nagad payment as verified. */
+    public function payment(Request $request, Order $order)
+    {
+        $verified = DB::transaction(function () use ($request, $order) {
+            $locked = Order::lockForUpdate()->findOrFail($order->id);
+
+            if ($locked->payment_method === 'cod' || $locked->payment_status === 'paid' || $locked->status === 'cancelled') {
+                return false;
+            }
+
+            $locked->update(['payment_status' => 'paid']);
+            $locked->histories()->create([
+                'status' => $locked->status,
+                'user_id' => $request->user()->id,
+                'note' => $locked->payment_method_label.' পেমেন্ট যাচাই করা হয়েছে',
+            ]);
+
+            return true;
+        });
+
+        return $verified
+            ? back()->with('success', 'পেমেন্ট পরিশোধিত হিসেবে চিহ্নিত হয়েছে।')
+            : back()->with('error', 'এই অর্ডারের পেমেন্ট যাচাই করা যাবে না।');
+    }
+}
