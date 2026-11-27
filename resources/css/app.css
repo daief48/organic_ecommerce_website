@@ -124,6 +124,21 @@
 .marquee { animation: marquee 30s linear infinite; }
 .marquee-wrap:hover .marquee { animation-play-state: paused; }
 .bee-flight { left: 46%; top: 12%; animation: bee-flight 18s ease-in-out infinite; }
+/* three photos, 5s each */
+.hero-photo { opacity: 0; animation: hero-photo 15s infinite backwards; }
+.hero-photo:first-child { opacity: 1; animation-name: hero-photo-first; }
+@keyframes hero-photo { 0% { opacity: 0; scale: 1.12; } 7%, 33% { opacity: 1; } 40%, 100% { opacity: 0; scale: 1; } }
+@keyframes hero-photo-first { 0%, 33% { opacity: 1; scale: 1; } 40%, 93% { opacity: 0; scale: 1.12; } 100% { opacity: 1; scale: 1; } }
+/* small bees looping around their own spot, turning round for the way back */
+.bee-wander { animation: bee-wander 14s ease-in-out infinite; }
+@keyframes bee-wander {
+    0%, 100% { transform: translate(0, 0) rotate(-6deg); }
+    22% { transform: translate(3.5rem, -1.8rem) rotate(10deg); }
+    46% { transform: translate(7rem, .6rem) rotate(4deg); }
+    50% { transform: translate(7rem, .8rem) scaleX(-1) rotate(-4deg); }
+    74% { transform: translate(3rem, 2.6rem) scaleX(-1) rotate(8deg); }
+    96% { transform: translate(0, .2rem) scaleX(-1) rotate(-6deg); }
+}
 .wing { animation: wing .12s linear infinite alternate; transform-origin: 50% 100%; transform-box: fill-box; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(34px); } }

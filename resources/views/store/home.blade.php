@@ -11,6 +11,9 @@
         ? (str_starts_with($link, '/') ? url($link) : $link)
         : route('products.index');
 
+    // free-licence photos (public/images/hero/sources.json), shown unless a banner has its own picture
+    $photos = [['honey-jar', 'কাচের বয়ামে মধু'], ['bee-flower', 'ফুলে বসা মৌমাছি'], ['honey-spoon', 'চামচে তোলা মধু']];
+
     $trust = [
         ['leaf', 'তাজা ও প্রাকৃতিক', 'খামার ও কৃষকের কাছ থেকে বাছাই করা পণ্য', 'bg-leaf-100 text-leaf-700'],
         ['box', 'নিরাপদ প্যাকেজিং', 'যত্ন করে প্যাক করা, যাতে পথে নষ্ট না হয়', 'bg-sun-100 text-sun-600'],
@@ -20,8 +23,6 @@
 <x-layouts.store>
     <style>
         .hexagon { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-        .honey-glass { background: linear-gradient(100deg, #b86f05 0%, #f5b82e 28%, #ffd873 45%, #eda51c 68%, #a96304 100%); border-radius: 22% 22% 18% 18% / 14% 14% 14% 14%; box-shadow: inset 0 -18px 30px #7a430255, 0 40px 55px -20px #0008; }
-        .honey-lid { background: repeating-linear-gradient(90deg, #1d4d28 0 9px, #2b6637 9px 14px); }
     </style>
 
     {{-- Hero --}}
@@ -32,6 +33,10 @@
         <div class="dot-grid pointer-events-none absolute inset-0"></div>
         <x-leaves :count="12" />
         <div class="bee-flight pointer-events-none absolute z-10 hidden sm:block" aria-hidden="true"><x-bee class="size-14" /></div>
+        {{-- [position, size, seconds per round, delay, phone too] --}}
+        @foreach ([['left-[4%] top-[8%]', 'size-9', 13, -2, true], ['left-[38%] top-[72%]', 'size-11', 16, -7, false], ['right-[6%] top-[6%]', 'size-8', 11, -4, true], ['right-[18%] top-[78%]', 'size-10', 19, -11, false], ['left-[47%] top-[30%]', 'size-7', 15, -9, false], ['left-[8%] top-[62%]', 'size-8', 17, -5, true]] as [$spot, $size, $seconds, $delay, $onPhone])
+            <div class="bee-wander pointer-events-none absolute z-10 {{ $spot }} {{ $onPhone ? '' : 'hidden sm:block' }}" style="animation-duration: {{ $seconds }}s; animation-delay: {{ $delay }}s" aria-hidden="true"><x-bee :class="$size" /></div>
+        @endforeach
 
         <div class="container-page relative grid grid-cols-1 pb-32 pt-10 sm:pt-16 lg:pb-40">
             @foreach ($slides->values() as $i => $banner)
@@ -73,18 +78,17 @@
                         @if ($banner->image_url)
                             <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" class="animate-float relative aspect-square w-3/4 rounded-full border-8 border-white object-cover shadow-lift">
                         @else
-                            <div class="animate-float relative flex w-[46%] flex-col items-center" aria-hidden="true">
-                                <div class="honey-lid relative z-10 h-8 w-3/4 rounded-t-2xl rounded-b-md shadow-soft sm:h-10"></div>
-                                <div class="honey-glass relative -mt-1 grid aspect-[4/5] w-full place-items-center">
-                                    <span class="absolute left-[10%] top-[10%] h-2/3 w-3 rounded-full bg-white/45 blur-[2px]"></span>
-                                    <div class="relative w-[86%] rounded-2xl bg-white px-1 py-3 text-center shadow-soft">
-                                        <x-logo class="mx-auto h-16 sm:h-20" />
-                                    </div>
+                            <div class="animate-float relative w-3/4">
+                                <div class="relative aspect-square overflow-hidden rounded-full border-8 border-white bg-sun-100 shadow-lift">
+                                    @foreach ($photos as $n => [$file, $alt])
+                                        <img src="{{ asset("images/hero/$file.jpg") }}" alt="{{ $alt }}" class="hero-photo absolute inset-0 size-full object-cover" style="animation-delay: {{ $n * 5 }}s">
+                                    @endforeach
                                 </div>
+                                <div class="absolute -bottom-5 left-1/2 -translate-x-1/2 rounded-2xl bg-white px-4 py-1.5 shadow-lift"><x-logo class="h-12 sm:h-16" /></div>
                             </div>
                         @endif
-                        @foreach ([['🍯', 'left-0 top-[18%]', '0s'], ['🌼', 'right-1 top-[8%]', '-1.5s'], ['🐝', 'right-0 bottom-[22%]', '-3s'], ['🌿', 'left-3 bottom-[10%]', '-4.5s']] as [$emoji, $position, $delay])
-                            <span class="animate-float absolute {{ $position }} grid size-14 place-items-center rounded-2xl bg-white text-3xl shadow-lift sm:size-16 sm:text-4xl" style="animation-delay: {{ $delay }}" aria-hidden="true">{{ $emoji }}</span>
+                        @foreach ([['tile-comb', 'left-0 top-[18%]', '0s'], ['tile-mustard', 'right-1 top-[8%]', '-1.5s'], ['tile-bee', 'right-0 bottom-[22%]', '-3s'], ['tile-dipper', 'left-3 bottom-[10%]', '-4.5s']] as [$tile, $position, $delay])
+                            <img src="{{ asset("images/hero/$tile.jpg") }}" alt="" class="animate-float absolute {{ $position }} size-16 rounded-2xl border-4 border-white object-cover shadow-lift sm:size-20" style="animation-delay: {{ $delay }}">
                         @endforeach
                     </div>
                 </div>
