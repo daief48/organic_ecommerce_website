@@ -17,6 +17,7 @@ class MessageController extends Controller
                 ->latest()->latest('id')->paginate(15)->withQueryString(),
             'unreadOnly' => $unreadOnly,
             'unreadCount' => ContactMessage::where('is_read', false)->count(),
+            'totalCount' => ContactMessage::count(),
         ]);
     }
 

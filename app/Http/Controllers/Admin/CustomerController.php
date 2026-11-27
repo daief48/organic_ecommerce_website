@@ -23,7 +23,14 @@ class CustomerController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.customers.index', compact('customers', 'search'));
+        $stats = [
+            'total' => User::where('role', 'customer')->count(),
+            'recent' => User::where('role', 'customer')->where('created_at', '>=', now()->subDays(30))->count(),
+            'ordered' => User::where('role', 'customer')->has('orders')->count(),
+            'inactive' => User::where('role', 'customer')->where('is_active', false)->count(),
+        ];
+
+        return view('admin.customers.index', compact('customers', 'search', 'stats'));
     }
 
     public function show(User $customer)

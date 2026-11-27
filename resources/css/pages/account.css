@@ -1,0 +1,56 @@
+/* page styles: account (customer account, order timeline, delivery) */
+
+.account-heading { display: flex; align-items: center; gap: .6rem; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.5; color: var(--color-leaf-900); }
+.account-heading-icon { display: grid; place-items: center; width: 2rem; height: 2rem; flex-shrink: 0; border-radius: .75rem; background: var(--color-leaf-100); color: var(--color-leaf-700); }
+
+.account-panel { display: flex; gap: .75rem; padding: .9rem 1rem; border-radius: 1.25rem; background: var(--color-leaf-50); }
+
+/* one order in the account list; the price drops to its own line on narrow phones */
+.account-order { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .9rem; border: 1px solid var(--color-leaf-100); border-radius: 1.25rem; background: #fff; transition: translate .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.account-order:hover { translate: 0 -2px; border-color: var(--color-leaf-300); box-shadow: var(--shadow-soft); }
+.account-order:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+.account-order-end { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .6rem; border-top: 1px dashed var(--color-leaf-200); }
+@media (min-width: 640px) {
+    .account-order-end { width: auto; flex-direction: column; align-items: flex-end; gap: .25rem; padding-top: 0; border-top: 0; }
+}
+
+/* order timeline, shared with the tracking page */
+.account-step { position: relative; display: flex; gap: .9rem; padding-bottom: 1.5rem; }
+.account-step:last-child { padding-bottom: 0; }
+.account-step-line { position: absolute; left: calc(1.25rem - 2px); top: 2.5rem; bottom: 0; width: 4px; border-radius: 4px; background: var(--color-leaf-100); }
+.account-step-line.is-filled { background: linear-gradient(180deg, var(--color-leaf-600), var(--color-leaf-400)); }
+.account-step-dot { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 999px; }
+.account-step-text { min-width: 0; padding-top: .5rem; }
+.account-step-name { font-size: .875rem; font-weight: 600; line-height: 1.5; color: var(--color-leaf-900); }
+.account-step.is-done .account-step-dot { background: var(--color-leaf-700); color: #fff; }
+.account-step.is-current .account-step-dot { background: var(--color-sun-400); color: var(--color-leaf-900); }
+.account-step.is-next .account-step-dot { border: 2px dashed var(--color-leaf-200); background: #fff; color: var(--color-leaf-300); }
+.account-step.is-next .account-step-name { color: color-mix(in srgb, var(--color-ink) 45%, transparent); }
+.account-step.is-cancelled .account-step-dot { background: var(--color-clay-600); color: #fff; box-shadow: 0 0 0 4px var(--color-clay-100); }
+.account-step.is-cancelled .account-step-name { color: var(--color-clay-600); }
+
+.account-total { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .75rem; padding: .7rem 1rem; border-radius: 1rem; background: var(--color-leaf-50); font-weight: 700; color: var(--color-leaf-900); }
+
+/* delivery staff work on a phone: big targets */
+.account-tap { min-height: 3.25rem; font-size: 1rem; }
+.account-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; padding: .35rem; border: 1px solid var(--color-leaf-100); border-radius: 999px; background: #fff; box-shadow: var(--shadow-soft); }
+.account-tab { display: grid; place-items: center; min-height: 3rem; border-radius: 999px; font-weight: 600; color: var(--color-leaf-800); transition: background .2s ease, color .2s ease; }
+.account-tab:hover { background: var(--color-leaf-50); }
+.account-tab[aria-current] { background: var(--color-leaf-700); color: #fff; }
+
+/* login and registration frame */
+.auth-frame { background: linear-gradient(140deg, #f8cf63, #ffffff40 35%, #ffffff40 65%, #94c09b); box-shadow: 0 40px 70px -30px #000c; }
+.auth-glow { border-radius: 999px; background: radial-gradient(circle, #efb32c40, transparent 70%); animation: auth-glow 8s ease-in-out infinite; }
+@keyframes auth-glow { 50% { transform: scale(1.25); opacity: .6; } }
+.auth-zoom { animation: auth-zoom 18s ease-in-out infinite alternate; }
+@keyframes auth-zoom { to { transform: scale(1.12); } }
+.auth-fade { opacity: .5; mask-image: linear-gradient(180deg, #000, transparent 55%); }
+
+/* input with a leading icon */
+.auth-field { display: flex; align-items: center; gap: .75rem; padding: 0 1rem; border: 2px solid var(--color-leaf-100); border-radius: 1.1rem; background: #fbfdfb; color: var(--color-leaf-400); transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+.auth-field:focus-within { border-color: var(--color-leaf-500); background: #fff; box-shadow: 0 0 0 4px var(--color-leaf-100); color: var(--color-leaf-700); }
+.auth-field:has([aria-invalid='true']) { border-color: var(--color-clay-500); }
+.auth-field input { min-width: 0; flex: 1; padding: .85rem 0; border: 0; background: transparent; color: var(--color-ink); font-size: 1rem; outline: none; }
+.auth-eye { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-right: -.5rem; border-radius: 999px; color: var(--color-leaf-600); }
+.auth-eye:hover { background: var(--color-leaf-100); }
+.auth-eye:focus-visible { outline: 2px solid var(--color-leaf-500); }

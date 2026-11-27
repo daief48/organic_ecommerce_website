@@ -18,7 +18,13 @@ class ZoneController extends Controller
             ->orderBy('fee')->orderBy('id')
             ->paginate(15)->withQueryString();
 
-        return view('admin.zones.index', compact('zones'));
+        $stats = [
+            'total' => DeliveryZone::count(),
+            'active' => DeliveryZone::where('is_active', true)->count(),
+            'minFee' => DeliveryZone::where('is_active', true)->min('fee'),
+        ];
+
+        return view('admin.zones.index', compact('zones', 'stats'));
     }
 
     public function create()

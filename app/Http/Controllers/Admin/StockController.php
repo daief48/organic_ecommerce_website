@@ -30,6 +30,7 @@ class StockController extends Controller
             'variants' => $variants,
             'categories' => Category::orderBy('sort_order')->orderBy('name')->pluck('name', 'id'),
             'totalCount' => ProductVariant::count(),
+            'unitCount' => (int) ProductVariant::sum('stock'),
             'lowCount' => ProductVariant::lowStock()->count(),
             'outCount' => ProductVariant::where('stock', '<=', 0)->count(),
         ]);
@@ -45,19 +46,22 @@ class StockController extends Controller
             'to' => ['nullable', 'date'],
         ]);
 
-        $movements = StockMovement::query()
-            ->with(['variant.product', 'user'])
+        $query = StockMovement::query()
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->whereHas('variant.product', fn ($p) => $p->where('name', 'like', "%{$term}%")))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
             ->when($filters['variant'] ?? null, fn ($q, $id) => $q->where('product_variant_id', $id))
             ->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
-            ->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
-            ->latest('id')
-            ->paginate(30)->withQueryString();
+            ->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date));
+
+        // read-only totals over the same filters, for the summary tiles
+        $addedTotal = (int) (clone $query)->where('quantity', '>', 0)->sum('quantity');
+        $removedTotal = abs((int) (clone $query)->where('quantity', '<', 0)->sum('quantity'));
+
+        $movements = $query->with(['variant.product', 'user'])->latest('id')->paginate(30)->withQueryString();
 
         $variant = ($filters['variant'] ?? null) ? ProductVariant::with('product')->find($filters['variant']) : null;
 
-        return view('admin.stock.history', compact('movements', 'variant'));
+        return view('admin.stock.history', compact('movements', 'variant', 'addedTotal', 'removedTotal'));
     }
 
     public function adjust(Request $request, ProductVariant $variant, StockService $stock)

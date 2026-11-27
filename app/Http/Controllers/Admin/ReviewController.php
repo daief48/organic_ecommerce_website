@@ -23,7 +23,12 @@ class ReviewController extends Controller
 
         $pendingCount = Review::where('is_approved', false)->count();
 
-        return view('admin.reviews.index', compact('reviews', 'pendingCount'));
+        $stats = [
+            'total' => Review::count(),
+            'average' => Review::where('is_approved', true)->avg('rating'),
+        ];
+
+        return view('admin.reviews.index', compact('reviews', 'pendingCount', 'stats'));
     }
 
     /** Toggle visibility on the product page. */

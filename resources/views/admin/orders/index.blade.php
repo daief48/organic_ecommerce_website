@@ -1,9 +1,23 @@
 <x-layouts.admin title="অর্ডার ব্যবস্থাপনা">
-    @php $query = array_filter(\Illuminate\Support\Arr::except($filters, 'status')); $current = $filters['status'] ?? null; @endphp
-    <nav class="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="অর্ডারের অবস্থা">
-        <a href="{{ route('admin.orders.index', $query) }}" class="btn btn-sm shrink-0 {{ $current ? 'btn-outline' : 'btn-primary' }}">সব ({{ bn($counts->sum()) }})</a>
+    @php
+        $query = array_filter(\Illuminate\Support\Arr::except($filters, 'status'));
+        $current = $filters['status'] ?? null;
+        $inProgress = ($counts['confirmed'] ?? 0) + ($counts['packing'] ?? 0) + ($counts['out_for_delivery'] ?? 0);
+    @endphp
+
+    <div class="mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <x-ops-stat label="নতুন অর্ডার" :value="bn($counts['pending'] ?? 0)" icon="bag" tone="sun" hint="নিশ্চিত করা বাকি"
+            :href="route('admin.orders.index', $query + ['status' => 'pending'])" />
+        <x-ops-stat label="প্রক্রিয়াধীন" :value="bn($inProgress)" icon="truck" tone="sky" hint="নিশ্চিত থেকে ডেলিভারি পর্যন্ত" />
+        <x-ops-stat label="সম্পন্ন" :value="bn($counts['completed'] ?? 0)" icon="check" tone="leaf" hint="গ্রাহকের হাতে পৌঁছেছে"
+            :href="route('admin.orders.index', $query + ['status' => 'completed'])" />
+        <x-ops-stat label="পেমেন্ট যাচাই বাকি" :value="bn($unverifiedCount)" icon="shield" tone="clay" hint="সব অর্ডার মিলিয়ে, বাতিল বাদে" />
+    </div>
+
+    <nav class="ops-tabs mb-4" aria-label="অর্ডারের অবস্থা">
+        <a href="{{ route('admin.orders.index', $query) }}" class="ops-tab {{ $current ? '' : 'is-active' }}" @if(! $current) aria-current="page" @endif>সব <b>{{ bn($counts->sum()) }}</b></a>
         @foreach (\App\Models\Order::STATUSES as $key => $label)
-            <a href="{{ route('admin.orders.index', $query + ['status' => $key]) }}" class="btn btn-sm shrink-0 {{ $current === $key ? 'btn-primary' : 'btn-outline' }}">{{ $label }} ({{ bn($counts[$key] ?? 0) }})</a>
+            <a href="{{ route('admin.orders.index', $query + ['status' => $key]) }}" class="ops-tab {{ $current === $key ? 'is-active' : '' }}" @if($current === $key) aria-current="page" @endif>{{ $label }} <b>{{ bn($counts[$key] ?? 0) }}</b></a>
         @endforeach
     </nav>
 
@@ -13,28 +27,37 @@
         <x-field name="from" type="date" label="শুরুর তারিখ" :value="$filters['from'] ?? ''" />
         <x-field name="to" type="date" label="শেষ তারিখ" :value="$filters['to'] ?? ''" />
         <div class="flex gap-2">
-            <button class="btn btn-primary"><x-icon name="search" class="size-4" /> খুঁজুন</button>
+            <button class="btn btn-primary flex-1"><x-icon name="search" class="size-4" /> খুঁজুন</button>
             <a href="{{ route('admin.orders.index') }}" class="btn btn-outline">মুছুন</a>
         </div>
     </form>
 
     <div class="card overflow-hidden">
+        <div class="ops-head">
+            <h2 class="admin-heading">{{ $current ? \App\Models\Order::STATUSES[$current] : 'সব অর্ডার' }}</h2>
+            <span class="badge badge-green">{{ bn($orders->total()) }}টি অর্ডার</span>
+        </div>
         <div class="table-wrap">
             <table class="table">
                 <thead><tr><th>অর্ডার নং</th><th>গ্রাহক</th><th>তারিখ</th><th>মোট</th><th>পেমেন্ট</th><th>অবস্থা</th><th></th></tr></thead>
                 <tbody>
                     @forelse ($orders as $order)
                         <tr>
-                            <td class="font-semibold">{{ $order->order_number }}</td>
-                            <td>{{ $order->customer_name }}<span class="block text-xs text-ink/50">{{ $order->phone }}</span></td>
-                            <td class="whitespace-nowrap">{{ bn_date($order->created_at, true) }}</td>
-                            <td class="whitespace-nowrap">{{ money($order->total) }}</td>
+                            <td><a class="font-bold text-leaf-700 underline-offset-2 hover:underline" href="{{ route('admin.orders.show', $order) }}">{{ $order->order_number }}</a></td>
+                            <td>
+                                <span class="ops-person">
+                                    <span class="ops-avatar" aria-hidden="true">{{ mb_substr($order->customer_name, 0, 1) }}</span>
+                                    <span class="min-w-0 leading-tight"><span class="block font-semibold">{{ $order->customer_name }}</span><span class="block text-xs text-ink/50">{{ $order->phone }}</span></span>
+                                </span>
+                            </td>
+                            <td class="whitespace-nowrap text-ink/70">{{ bn_date($order->created_at, true) }}</td>
+                            <td class="whitespace-nowrap font-bold text-leaf-900">{{ money($order->total) }}</td>
                             <td><span class="mb-1 block text-xs text-ink/60">{{ $order->payment_method_label }}</span><x-status-badge :status="$order->payment_status" /></td>
                             <td><x-status-badge :status="$order->status" /></td>
-                            <td class="text-right"><a href="{{ route('admin.orders.show', $order) }}" class="btn btn-outline btn-sm">দেখুন</a></td>
+                            <td class="text-right"><a href="{{ route('admin.orders.show', $order) }}" class="btn btn-outline btn-sm whitespace-nowrap">দেখুন <x-icon name="arrow" class="size-3.5" /></a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="py-10 text-center text-ink/50">কোনো অর্ডার পাওয়া যায়নি।</td></tr>
+                        <tr><td colspan="7"><x-ops-empty icon="bag" title="কোনো অর্ডার পাওয়া যায়নি।">অন্য অবস্থা বা তারিখ বেছে দেখুন।</x-ops-empty></td></tr>
                     @endforelse
                 </tbody>
             </table>

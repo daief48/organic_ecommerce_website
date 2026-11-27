@@ -12,6 +12,6 @@
             </div>
             <button class="btn btn-primary btn-lg w-full">অ্যাকাউন্ট তৈরি করুন</button>
         </form>
-        <p class="mt-5 text-center text-sm text-ink/60">আগে থেকেই অ্যাকাউন্ট আছে? <a href="{{ route('login') }}" class="font-semibold text-leaf-600 underline">লগইন করুন</a></p>
+        <p class="mt-6 border-t border-dashed border-leaf-200 pt-5 text-center text-sm text-ink/60">আগে থেকেই অ্যাকাউন্ট আছে? <a href="{{ route('login') }}" class="font-semibold text-leaf-600 underline">লগইন করুন</a></p>
     </x-auth-card>
 </x-layouts.store>

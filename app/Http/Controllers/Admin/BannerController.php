@@ -18,7 +18,10 @@ class BannerController extends Controller
             ->orderBy('sort_order')->orderBy('id')
             ->paginate(12)->withQueryString();
 
-        return view('admin.banners.index', compact('banners'));
+        // read-only counts for the summary tiles
+        $stats = ['total' => Banner::count(), 'active' => Banner::where('is_active', true)->count()];
+
+        return view('admin.banners.index', compact('banners', 'stats'));
     }
 
     public function create()

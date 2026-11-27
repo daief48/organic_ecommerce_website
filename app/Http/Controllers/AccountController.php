@@ -20,6 +20,8 @@ class AccountController extends Controller
         return view('account.index', [
             'user' => $user,
             'orders' => $user->orders()->withCount('items')->latest()->latest('id')->paginate(10),
+            'activeCount' => $user->orders()->whereNotIn('status', ['completed', 'cancelled'])->count(),
+            'completedCount' => $user->orders()->where('status', 'completed')->count(),
         ]);
     }
 

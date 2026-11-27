@@ -19,7 +19,14 @@ class CouponController extends Controller
             ->latest('id')
             ->paginate(15)->withQueryString();
 
-        return view('admin.coupons.index', compact('coupons'));
+        $stats = [
+            'total' => Coupon::count(),
+            'active' => Coupon::where('is_active', true)->where(fn ($w) => $w->whereNull('ends_at')->orWhereDate('ends_at', '>=', today()))->count(),
+            'expired' => Coupon::whereDate('ends_at', '<', today())->count(),
+            'used' => (int) Coupon::sum('used_count'),
+        ];
+
+        return view('admin.coupons.index', compact('coupons', 'stats'));
     }
 
     public function create()

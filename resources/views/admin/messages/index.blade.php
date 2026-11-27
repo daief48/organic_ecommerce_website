@@ -1,23 +1,28 @@
 <x-layouts.admin title="বার্তা">
-    <div class="mb-4 flex gap-2">
-        <a href="{{ route('admin.messages.index') }}" class="btn btn-sm {{ $unreadOnly ? 'btn-outline' : 'btn-primary' }}">সব</a>
-        <a href="{{ route('admin.messages.index', ['filter' => 'unread']) }}" class="btn btn-sm {{ $unreadOnly ? 'btn-primary' : 'btn-outline' }}">অপঠিত ({{ bn($unreadCount) }})</a>
-    </div>
+    <nav class="ops-tabs mb-5 w-fit" aria-label="বার্তার ধরন">
+        <a href="{{ route('admin.messages.index') }}" class="ops-tab {{ $unreadOnly ? '' : 'is-active' }}" @if(! $unreadOnly) aria-current="page" @endif>সব <b>{{ bn($totalCount) }}</b></a>
+        <a href="{{ route('admin.messages.index', ['filter' => 'unread']) }}" class="ops-tab {{ $unreadOnly ? 'is-active' : '' }}" @if($unreadOnly) aria-current="page" @endif>অপঠিত <b>{{ bn($unreadCount) }}</b></a>
+    </nav>
 
-    <div class="space-y-4">
+    <div class="grid items-start gap-4 xl:grid-cols-2">
         @forelse ($messages as $message)
-            <article class="card card-body {{ $message->is_read ? '' : 'border-l-4 !border-l-sun-400' }}">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h2 class="font-bold">{{ $message->name }}</h2>
-                    @unless ($message->is_read)<span class="badge badge-yellow">নতুন</span>@endunless
-                    <span class="ml-auto text-xs text-ink/50">{{ bn_date($message->created_at, true) }}</span>
+            <article class="card card-body relative min-w-0 overflow-hidden {{ $message->is_read ? '' : 'ops-unread' }}">
+                <div class="ops-person">
+                    <span class="ops-avatar" aria-hidden="true">{{ mb_substr($message->name, 0, 1) }}</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="min-w-0 break-words font-bold text-leaf-900">{{ $message->name }}</h2>
+                            @unless ($message->is_read)<span class="badge badge-dot badge-yellow">নতুন</span>@endunless
+                        </div>
+                        <p class="text-xs text-ink/50">{{ bn_date($message->created_at, true) }}</p>
+                    </div>
                 </div>
-                <p class="mt-1 text-sm">
-                    <a class="text-leaf-700 underline" href="tel:{{ $message->phone }}">{{ $message->phone }}</a>
-                    @if ($message->email) · <a class="break-all text-leaf-700 underline" href="mailto:{{ $message->email }}">{{ $message->email }}</a>@endif
+                <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <a class="inline-flex items-center gap-1.5 font-semibold text-leaf-700 underline" href="tel:{{ $message->phone }}"><x-icon name="phone" class="size-4" /> {{ $message->phone }}</a>
+                    @if ($message->email)<a class="inline-flex min-w-0 items-center gap-1.5 text-leaf-700 underline" href="mailto:{{ $message->email }}"><x-icon name="mail" class="size-4" /> <span class="min-w-0 break-all">{{ $message->email }}</span></a>@endif
                 </p>
-                <p class="mt-3 whitespace-pre-line break-words text-sm">{{ $message->message }}</p>
-                <div class="mt-4 flex justify-end gap-2">
+                <p class="mt-3 whitespace-pre-line break-words rounded-2xl rounded-tl-md bg-leaf-50/80 px-4 py-3 text-sm">{{ $message->message }}</p>
+                <div class="mt-4 flex flex-wrap justify-end gap-2">
                     @unless ($message->is_read)
                         <form method="POST" action="{{ route('admin.messages.read', $message) }}">
                             @csrf @method('PATCH')
@@ -31,7 +36,7 @@
                 </div>
             </article>
         @empty
-            <div class="card card-body text-center text-ink/50">কোনো বার্তা নেই।</div>
+            <div class="card xl:col-span-2"><x-ops-empty icon="message" title="কোনো বার্তা নেই।" /></div>
         @endforelse
     </div>
     {{ $messages->links() }}

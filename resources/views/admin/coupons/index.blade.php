@@ -3,6 +3,13 @@
         <a href="{{ route('admin.coupons.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="size-4" /> নতুন কুপন</a>
     </x-slot:actions>
 
+    <div class="mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <x-ops-stat label="মোট কুপন" :value="bn($stats['total'])" icon="tag" tone="sky" :href="route('admin.coupons.index')" />
+        <x-ops-stat label="সক্রিয়" :value="bn($stats['active'])" icon="check" tone="leaf" :href="route('admin.coupons.index', ['status' => 'active'])" :active="request('status') === 'active'" />
+        <x-ops-stat label="মেয়াদ শেষ" :value="bn($stats['expired'])" icon="close" tone="clay" :href="route('admin.coupons.index', ['status' => 'expired'])" :active="request('status') === 'expired'" />
+        <x-ops-stat label="মোট ব্যবহার" :value="bn($stats['used'])" icon="bag" tone="sun" hint="সব কুপন মিলিয়ে" />
+    </div>
+
     <form method="GET" class="card card-body mb-5 grid gap-3 sm:grid-cols-[1fr_12rem_auto]">
         <input class="input" type="search" name="q" value="{{ request('q') }}" placeholder="কুপন কোড" aria-label="খুঁজুন">
         <select class="input" name="status" aria-label="অবস্থা">
@@ -11,7 +18,7 @@
                 <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
             @endforeach
         </select>
-        <button class="btn btn-outline"><x-icon name="search" class="size-4" /> খুঁজুন</button>
+        <button class="btn btn-primary"><x-icon name="search" class="size-4" /> খুঁজুন</button>
     </form>
 
     <div class="card overflow-hidden">
@@ -21,14 +28,19 @@
                 <tbody>
                     @forelse ($coupons as $coupon)
                         <tr>
-                            <td><span class="rounded-xl border border-dashed border-sun-400 bg-sun-100/60 px-3 py-1 font-bold tracking-wider">{{ $coupon->code }}</span></td>
+                            <td><span class="ops-ticket">{{ $coupon->code }}</span></td>
                             <td class="whitespace-nowrap">
-                                {{ $coupon->type === 'percent' ? bn((float) $coupon->value).'%' : money($coupon->value) }}
+                                <span class="font-bold text-leaf-900">{{ $coupon->type === 'percent' ? bn((float) $coupon->value).'%' : money($coupon->value) }}</span>
                                 @if ($coupon->max_discount !== null)<p class="text-xs text-ink/50">সর্বোচ্চ {{ money($coupon->max_discount) }}</p>@endif
                             </td>
-                            <td>{{ money($coupon->min_order) }}</td>
-                            <td class="whitespace-nowrap">{{ bn($coupon->used_count ?? 0) }} / {{ $coupon->usage_limit === null ? '∞' : bn($coupon->usage_limit) }}</td>
-                            <td class="whitespace-nowrap text-xs">
+                            <td class="whitespace-nowrap">{{ money($coupon->min_order) }}</td>
+                            <td class="whitespace-nowrap">
+                                {{ bn($coupon->used_count ?? 0) }} / {{ $coupon->usage_limit === null ? '∞' : bn($coupon->usage_limit) }}
+                                @if ($coupon->usage_limit)
+                                    <span class="ops-bar mt-1.5 w-24" aria-hidden="true"><span style="width: {{ min(100, round(($coupon->used_count ?? 0) / $coupon->usage_limit * 100)) }}%"></span></span>
+                                @endif
+                            </td>
+                            <td class="text-xs text-ink/70">
                                 @if (! $coupon->starts_at && ! $coupon->ends_at)
                                     সীমাহীন
                                 @else
@@ -37,15 +49,15 @@
                             </td>
                             <td class="whitespace-nowrap">
                                 @if (! $coupon->is_active)
-                                    <span class="badge badge-gray">নিষ্ক্রিয়</span>
+                                    <span class="badge badge-dot badge-gray">নিষ্ক্রিয়</span>
                                 @elseif ($coupon->ends_at?->lt(today()))
-                                    <span class="badge badge-red">মেয়াদ শেষ</span>
+                                    <span class="badge badge-dot badge-red">মেয়াদ শেষ</span>
                                 @elseif ($coupon->usage_limit !== null && $coupon->used_count >= $coupon->usage_limit)
-                                    <span class="badge badge-red">সীমা শেষ</span>
+                                    <span class="badge badge-dot badge-red">সীমা শেষ</span>
                                 @elseif ($coupon->starts_at?->gt(today()))
-                                    <span class="badge badge-yellow">অপেক্ষমাণ</span>
+                                    <span class="badge badge-dot badge-yellow">অপেক্ষমাণ</span>
                                 @else
-                                    <span class="badge badge-green">সক্রিয়</span>
+                                    <span class="badge badge-dot badge-green">সক্রিয়</span>
                                 @endif
                             </td>
                             <td>
@@ -59,7 +71,11 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="py-10 text-center text-ink/50">কোনো কুপন পাওয়া যায়নি।</td></tr>
+                        <tr><td colspan="7">
+                            <x-ops-empty icon="tag" title="কোনো কুপন পাওয়া যায়নি।">
+                                <a href="{{ route('admin.coupons.create') }}" class="btn btn-outline btn-sm"><x-icon name="plus" class="size-4" /> নতুন কুপন</a>
+                            </x-ops-empty>
+                        </td></tr>
                     @endforelse
                 </tbody>
             </table>

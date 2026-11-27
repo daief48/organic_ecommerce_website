@@ -17,7 +17,13 @@ class StaffController extends Controller
     {
         $staff = User::whereIn('role', self::ROLES)->orderByDesc('is_active')->orderBy('id')->paginate(20);
 
-        return view('admin.staff.index', compact('staff'));
+        $stats = [
+            'total' => User::whereIn('role', self::ROLES)->count(),
+            'active' => User::whereIn('role', self::ROLES)->where('is_active', true)->count(),
+            'riders' => User::where('role', 'delivery')->where('is_active', true)->count(),
+        ];
+
+        return view('admin.staff.index', compact('staff', 'stats'));
     }
 
     public function create()

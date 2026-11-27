@@ -40,7 +40,9 @@ class OrderController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.orders.index', compact('orders', 'counts', 'filters'));
+        $unverifiedCount = Order::where('payment_status', 'pending_verification')->where('status', '!=', 'cancelled')->count();
+
+        return view('admin.orders.index', compact('orders', 'counts', 'filters', 'unverifiedCount'));
     }
 
     public function show(Order $order)

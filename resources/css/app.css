@@ -181,6 +181,24 @@
 .step-path { height: 2px; background: repeating-linear-gradient(90deg, var(--color-leaf-300) 0 10px, transparent 10px 20px); animation: step-path 1.2s linear infinite; }
 @keyframes step-path { to { background-position: 20px 0; } }
 
+/* order tracking */
+.drive { left: -3rem; animation: drive 11s linear infinite; }
+@keyframes drive { to { left: 100%; } }
+.beacon { animation: beacon 1.6s ease-out infinite; }
+@keyframes beacon { from { box-shadow: 0 0 0 0 #efb32caa; } to { box-shadow: 0 0 0 .9rem #efb32c00; } }
+.grow-x { transform-origin: left; animation: grow-x 1.1s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes grow-x { from { transform: scaleX(0); } }
+
+/* selectable cards (delivery area, payment method) */
+.choice { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; padding: 1.1rem .75rem; border-radius: 1.25rem; border: 2px solid var(--color-leaf-100); background: #fff; transition: translate .25s ease, border-color .25s ease, box-shadow .25s ease, background .25s ease; }
+.choice:hover { translate: 0 -3px; border-color: var(--color-leaf-300); box-shadow: var(--shadow-soft); }
+.choice:has(:checked) { border-color: var(--color-leaf-600); background: var(--color-leaf-50); box-shadow: var(--shadow-lift); }
+.choice:has(:focus-visible) { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+.choice-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: var(--color-leaf-100); color: var(--color-leaf-700); transition: background .25s ease, color .25s ease; }
+.choice:has(:checked) .choice-icon { background: var(--color-sun-400); color: var(--color-leaf-900); }
+.choice-tick { position: absolute; top: .5rem; right: .5rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--color-leaf-700); color: #fff; scale: 0; transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+.choice:has(:checked) .choice-tick { scale: 1; }
+
 /* ---------- admin panel ---------- */
 /* kept above the phone rules so .table.stacked can still override the cell padding */
 .admin { background: radial-gradient(60rem 30rem at 100% 0, #e2eee3, transparent 65%), radial-gradient(40rem 24rem at 10% 100%, #fdf1d366, transparent 70%), var(--color-cream); background-attachment: fixed; }
@@ -240,3 +258,9 @@
     .drift, .scroll-progress { display: none; }
 }
 @media print { .no-print, .scroll-progress { display: none !important; } body { background: #fff; } .reveal { opacity: 1 !important; transform: none !important; } }
+
+/* page-specific styles */
+@import './pages/shop.css';
+@import './pages/account.css';
+@import './pages/admin-catalog.css';
+@import './pages/admin-operations.css';

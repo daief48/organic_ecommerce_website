@@ -38,7 +38,15 @@ class ProductController extends Controller
 
         $categories = Category::orderBy('sort_order')->orderBy('name')->pluck('name', 'id');
 
-        return view('admin.products.index', compact('products', 'categories'));
+        // read-only counts for the summary tiles, matching the list filters
+        $stats = [
+            'total' => Product::count(),
+            'active' => Product::where('is_active', true)->count(),
+            'low' => Product::whereHas('variants', fn ($v) => $v->lowStock())->count(),
+            'expired' => Product::whereDate('expiry_date', '<', today())->count(),
+        ];
+
+        return view('admin.products.index', compact('products', 'categories', 'stats'));
     }
 
     public function create()

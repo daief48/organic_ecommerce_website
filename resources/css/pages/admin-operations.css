@@ -1,0 +1,82 @@
+/* page styles: admin-operations (orders, customers, coupons, zones, reviews, messages, reports, staff, settings) */
+
+/* ---------- status tabs ---------- */
+.ops-tabs { display: flex; gap: .25rem; max-width: 100%; overflow-x: auto; padding: .35rem; border: 1px solid var(--color-leaf-100); border-radius: 1.2rem; background: #fff; box-shadow: var(--shadow-soft); scrollbar-width: thin; }
+.ops-tab { display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: .45rem; padding: .55rem .85rem; border-radius: .9rem; font-size: .8rem; font-weight: 600; white-space: nowrap; color: var(--color-leaf-800); transition: background .2s ease, color .2s ease; }
+.ops-tab:hover { background: var(--color-leaf-50); }
+.ops-tab:focus-visible { outline: 2px solid var(--color-leaf-500); outline-offset: -2px; }
+.ops-tab b { min-width: 1.4rem; padding: .05rem .4rem; border-radius: 999px; background: var(--color-leaf-100); font-size: .72rem; text-align: center; }
+.ops-tab.is-active { background: linear-gradient(120deg, #1d4d28, #2b6637); color: #fff; box-shadow: 0 8px 18px -10px #10301acc; }
+.ops-tab.is-active b { background: var(--color-sun-400); color: var(--color-leaf-900); }
+
+/* ---------- card header ---------- */
+.ops-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem .75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--color-leaf-100); }
+
+/* ---------- people ---------- */
+.ops-avatar { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; flex-shrink: 0; border-radius: .85rem; background: linear-gradient(135deg, var(--color-leaf-100), var(--color-leaf-200)); color: var(--color-leaf-800); font-weight: 700; line-height: 1; }
+.ops-avatar-lg { width: 4rem; height: 4rem; border-radius: 1.25rem; font-size: 1.5rem; background: linear-gradient(135deg, var(--color-sun-300), var(--color-sun-400)); color: var(--color-leaf-900); }
+.ops-person { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+
+/* ---------- order progress ---------- */
+.ops-steps { display: grid; gap: .9rem; }
+.ops-step { position: relative; display: flex; align-items: center; gap: .75rem; font-size: .8rem; font-weight: 600; color: color-mix(in srgb, var(--color-ink) 45%, transparent); }
+.ops-step-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 999px; border: 2px solid var(--color-leaf-100); background: #fff; }
+.ops-step.is-done, .ops-step.is-now { color: var(--color-leaf-900); }
+.ops-step.is-done .ops-step-dot { border-color: var(--color-leaf-600); background: var(--color-leaf-600); color: #fff; }
+.ops-step.is-now .ops-step-dot { border-color: var(--color-sun-400); background: var(--color-sun-400); color: var(--color-leaf-900); }
+.ops-step:not(:last-child)::after { content: ''; position: absolute; left: calc(1.25rem - 1px); top: 2.5rem; width: 2px; height: .9rem; background: var(--color-leaf-100); }
+.ops-step.is-done:not(:last-child)::after { background: var(--color-leaf-500); }
+@media (min-width: 640px) {
+    .ops-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+    .ops-step { flex-direction: column; gap: .5rem; padding: 0 .25rem; text-align: center; }
+    .ops-step:not(:last-child)::after { left: calc(50% + 1.25rem); top: calc(1.25rem - 1px); width: calc(100% - 2.5rem); height: 2px; }
+}
+
+/* ---------- history timeline ---------- */
+.ops-timeline { position: relative; }
+.ops-timeline > li { position: relative; padding: 0 0 1.25rem 2.5rem; }
+.ops-timeline > li:last-child { padding-bottom: 0; }
+.ops-timeline > li:not(:last-child)::before { content: ''; position: absolute; left: calc(.8rem - 1px); top: 1.6rem; bottom: 0; width: 2px; background: var(--color-leaf-100); }
+.ops-timeline-dot { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--color-leaf-100); color: var(--color-leaf-700); }
+
+/* ---------- totals ---------- */
+.ops-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1.5rem; margin-top: .6rem; padding: .7rem 1rem; border-radius: 1rem; background: linear-gradient(120deg, #143a1e, #1d4d28); color: #fff; font-size: 1.05rem; font-weight: 700; }
+
+/* ---------- thin proportion bar ---------- */
+.ops-bar { display: block; height: .35rem; overflow: hidden; border-radius: 999px; background: var(--color-leaf-50); }
+.ops-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-leaf-400), var(--color-leaf-700)); }
+
+/* ---------- coupon code ---------- */
+.ops-ticket { position: relative; display: inline-block; max-width: 100%; padding: .4rem 1rem; border: 1px dashed var(--color-sun-400); border-radius: .75rem; background: linear-gradient(120deg, #fdf1d3, #fffaf0); color: var(--color-leaf-900); font-weight: 700; letter-spacing: .05em; overflow-wrap: anywhere; }
+.ops-ticket::before, .ops-ticket::after { content: ''; position: absolute; top: calc(50% - .3rem); width: .6rem; height: .6rem; border-radius: 999px; background: #fff; border: 1px solid var(--color-sun-300); }
+.ops-ticket::before { left: -.35rem; }
+.ops-ticket::after { right: -.35rem; }
+
+/* ---------- on / off switch (a real checkbox) ---------- */
+.ops-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1rem; border: 1px solid var(--color-leaf-100); border-radius: 1.1rem; background: #f8fbf8; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.ops-switch { appearance: none; position: relative; width: 2.9rem; height: 1.65rem; flex-shrink: 0; border-radius: 999px; background: var(--color-sage); cursor: pointer; transition: background .2s ease; }
+.ops-switch::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px #0004; transition: translate .2s ease; }
+.ops-switch:checked { background: var(--color-leaf-600); }
+.ops-switch:checked::after { translate: 1.25rem 0; }
+.ops-switch:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+
+/* ---------- form sections ---------- */
+.ops-section-title { display: flex; align-items: center; gap: .75rem; }
+.ops-section-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: .9rem; background: var(--color-leaf-100); color: var(--color-leaf-700); }
+.ops-savebar { position: sticky; bottom: .75rem; z-index: 20; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; padding: .75rem; border: 1px solid var(--color-leaf-100); border-radius: 1.4rem; background: #ffffffe6; box-shadow: var(--shadow-lift); backdrop-filter: blur(10px); }
+
+/* ---------- messages ---------- */
+.ops-unread { background: linear-gradient(180deg, #fffaf0, #fff 55%); }
+.ops-unread::before { content: ''; position: absolute; inset: 0 0 auto 0; height: .25rem; background: linear-gradient(90deg, var(--color-sun-400), var(--color-leaf-500)); }
+
+/* inside stacked (phone) tables the empty row must not look like a record */
+.admin .table tbody tr:has(.ops-empty):hover { background: transparent; box-shadow: none; }
+
+/* ---------- invoice ---------- */
+.ops-invoice-band { height: .45rem; background: linear-gradient(90deg, #1d4d28, #3c7f49 55%, #efb32c); }
+@media print {
+    @page { margin: 12mm; }
+    .ops-invoice { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ops-invoice tr, .ops-invoice dl { break-inside: avoid; }
+    .ops-invoice .table-wrap { overflow: visible; }
+}

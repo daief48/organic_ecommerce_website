@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -20,7 +21,14 @@ class CategoryController extends Controller
             ->orderBy('sort_order')->orderBy('name')
             ->paginate(15)->withQueryString();
 
-        return view('admin.categories.index', compact('categories'));
+        // read-only counts for the summary tiles
+        $stats = [
+            'total' => Category::count(),
+            'active' => Category::where('is_active', true)->count(),
+            'products' => Product::count(),
+        ];
+
+        return view('admin.categories.index', compact('categories', 'stats'));
     }
 
     public function create()
