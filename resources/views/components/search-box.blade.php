@@ -8,7 +8,7 @@
 
     {{-- mousedown.prevent keeps focus in the input, so Safari does not close the list before the click lands --}}
     <div x-show="show && loaded !== null" x-cloak x-transition.opacity @mousedown.prevent
-         class="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-full min-w-72 overflow-y-auto rounded-2xl border border-leaf-100 bg-white p-2 text-left shadow-lift">
+         class="absolute right-0 top-full z-50 mt-2 max-h-[60vh] w-full min-w-72 overflow-y-auto rounded-2xl border border-leaf-100 bg-white p-2 text-left shadow-lift">
         <div x-show="categories.length">
             <p class="px-2 pb-1.5 pt-1 text-xs font-bold text-ink/40">বিভাগ</p>
             <div class="flex flex-wrap gap-1.5 px-2 pb-2">

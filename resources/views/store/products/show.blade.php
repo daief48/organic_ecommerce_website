@@ -96,7 +96,7 @@
                                     <input type="number" name="quantity" value="1" min="1" max="{{ max($initial['max'], 1) }}" :max="Math.max(v.max, 1)" x-model="qty" class="w-14 border-0 bg-transparent text-center font-bold outline-none" aria-label="পরিমাণ">
                                     <button type="button" class="grid size-11 place-items-center rounded-full hover:bg-leaf-50" @click="step(1)" aria-label="পরিমাণ বাড়ান"><x-icon name="plus" class="size-4" /></button>
                                 </div>
-                                <button type="submit" class="btn btn-primary btn-lg flex-1 whitespace-nowrap" :disabled="v.stock <= 0" @disabled($initial['stock'] <= 0)>
+                                <button type="submit" class="btn btn-primary btn-lg min-w-52 flex-1 whitespace-nowrap" :disabled="v.stock <= 0" @disabled($initial['stock'] <= 0)>
                                     <x-icon name="cart" class="size-5" /> <span x-text="v.stock > 0 ? 'কার্টে যোগ করুন' : 'স্টক শেষ'">{{ $initial['stock'] > 0 ? 'কার্টে যোগ করুন' : 'স্টক শেষ' }}</span>
                                 </button>
                             </div>

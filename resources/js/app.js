@@ -50,6 +50,32 @@ Alpine.data('search', (endpoint) => ({
 window.Alpine = Alpine;
 Alpine.start();
 
+// Below desktop width, a table too wide for its box turns into one card per row (.stacked in app.css).
+// Tables that already fit stay tables.
+const tables = [...document.querySelectorAll('.table-wrap > .table')];
+tables.forEach((table) => {
+    const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    table.querySelectorAll('tbody tr').forEach((row) => [...row.cells].forEach((cell, i) => {
+        if (cell.colSpan > 1 || i === 0) cell.classList.add('cell-wide');
+        else if (i === row.cells.length - 1 && ['', 'কাজ'].includes(labels[i])) cell.classList.add('cell-wide', 'cell-actions');
+        else cell.dataset.label = labels[i] ?? '';
+    }));
+});
+const stackIfWide = (table) => {
+    const box = table.parentElement;
+    if (window.innerWidth < 1280 && box.scrollWidth > box.clientWidth + 2) table.classList.add('stacked');
+};
+// A table can grow well after load (web fonts, emoji, a <details> opening), so watch its size
+// instead of measuring once. This only ever adds the class, so it can not loop.
+const sizes = new ResizeObserver((entries) => entries.forEach(({ target }) => stackIfWide(target)));
+tables.forEach((table) => sizes.observe(table));
+let lastWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return; // phone address bar show/hide only changes height
+    lastWidth = window.innerWidth;
+    tables.forEach((table) => { table.classList.remove('stacked'); stackIfWide(table); });
+});
+
 // <form data-confirm="..."> asks before submitting
 document.addEventListener('submit', (event) => {
     const message = event.target.dataset.confirm;

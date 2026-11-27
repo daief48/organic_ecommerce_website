@@ -3,10 +3,10 @@
         <a href="{{ route('admin.stock.history') }}" class="btn btn-outline btn-sm"><x-icon name="chart" class="size-4" /> মজুতের ইতিহাস</a>
     </x-slot:actions>
 
-    <div class="mb-5 grid gap-3 sm:grid-cols-3">
+    <div class="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
         @foreach ([['মোট ভ্যারিয়েন্ট', $totalCount, null, 'text-leaf-800'], ['কম স্টক', $lowCount, 'low', 'text-sun-600'], ['স্টক শেষ', $outCount, 'out', 'text-clay-600']] as [$label, $count, $level, $tone])
-            <a href="{{ route('admin.stock.index', $level ? ['level' => $level] : []) }}" class="card card-body transition hover:-translate-y-0.5 {{ request('level') === $level ? 'ring-2 ring-leaf-500' : '' }}">
-                <p class="text-sm font-semibold text-ink/60">{{ $label }}</p>
+            <a href="{{ route('admin.stock.index', $level ? ['level' => $level] : []) }}" class="card card-body !p-3 text-center transition hover:-translate-y-0.5 sm:!p-6 sm:text-left {{ request('level') === $level ? 'ring-2 ring-leaf-500' : '' }}">
+                <p class="text-xs font-semibold text-ink/60 sm:text-sm">{{ $label }}</p>
                 <p class="font-display text-3xl {{ $tone }}">{{ bn($count) }}</p>
             </a>
         @endforeach
@@ -77,7 +77,7 @@
         </div>
 
         <div x-show="open" x-cloak class="fixed inset-0 z-[55] grid place-items-center bg-black/40 p-4" @click.self="open = false">
-            <form x-ref="form" method="POST" :action="action" class="card card-body w-full max-w-md space-y-4" role="dialog" aria-modal="true">
+            <form x-ref="form" method="POST" :action="action" class="card card-body max-h-full w-full max-w-md space-y-4 overflow-y-auto" role="dialog" aria-modal="true">
                 @csrf
                 <div class="flex items-start justify-between gap-3">
                     <div>

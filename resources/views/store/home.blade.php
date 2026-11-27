@@ -40,7 +40,7 @@
                      :class="slide === {{ $i }} ? '!visible !opacity-100' : '!invisible !opacity-0 pointer-events-none'">
                     <div class="text-center lg:text-left">
                         <p class="rise glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold text-leaf-100"><x-leaf class="sway size-4 text-sage" /> {{ shop_name() }}</p>
-                        <{{ $heading }} class="rise mt-5 font-display text-4xl leading-snug sm:text-5xl sm:leading-snug lg:text-6xl lg:leading-snug" style="animation-delay: .12s">
+                        <{{ $heading }} class="rise mt-5 font-display text-3xl leading-snug min-[400px]:text-4xl sm:text-5xl sm:leading-snug lg:text-6xl lg:leading-snug" style="animation-delay: .12s">
                             {{ $banner->title }}
                             @if ($banner->highlight)
                                 <span class="text-shimmer block pb-1">{{ $banner->highlight }}</span>
