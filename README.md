@@ -18,6 +18,7 @@ copy .env.example .env        (তারপর DB তথ্য ঠিক কর�
 php artisan key:generate
 (ডাটাবেস তৈরি করুন: imayra_farm)
 php artisan migrate --seed
+php artisan shop:product-photos   # নমুনা পণ্যে ফ্রি-লাইসেন্স ছবি বসায় (migrate:fresh করলে আবার চালান)
 php artisan storage:link
 ```
 

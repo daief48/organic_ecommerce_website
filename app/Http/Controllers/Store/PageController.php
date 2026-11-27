@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\DeliveryZone;
 use Illuminate\Http\Request;
@@ -11,7 +12,11 @@ class PageController extends Controller
 {
     public function about()
     {
-        return view('store.about', ['zones' => DeliveryZone::active()->get()]);
+        return view('store.about', [
+            'zones' => DeliveryZone::active()->get(),
+            'productCount' => ProductController::visible()->has('activeVariants')->count(),
+            'categoryCount' => Category::active()->count(),
+        ]);
     }
 
     public function contact()

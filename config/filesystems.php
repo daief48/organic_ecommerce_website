@@ -41,7 +41,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            'url' => '/storage', // relative, so pictures also load when the site is opened from a phone
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
