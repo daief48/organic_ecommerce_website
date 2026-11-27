@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [Store\HomeController::class, 'index'])->name('home');
 Route::get('/products', [Store\ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{product:slug}', [Store\ProductController::class, 'show'])->name('products.show');
+Route::get('/search/suggest', [Store\ProductController::class, 'suggest'])->middleware('throttle:suggest')->name('search.suggest');
 Route::get('/about', [Store\PageController::class, 'about'])->name('about');
 Route::get('/contact', [Store\PageController::class, 'contact'])->name('contact');
 Route::post('/contact', [Store\PageController::class, 'send'])->middleware('throttle:forms')->name('contact.send');

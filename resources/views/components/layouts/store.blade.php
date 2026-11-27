@@ -28,10 +28,7 @@
                     <a href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif class="nav-link whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs($route) ? 'bg-leaf-100 text-leaf-800' : 'text-ink/70 hover:text-leaf-700' }}">{{ $label }}</a>
                 @endforeach
             </nav>
-            <form action="{{ route('products.index') }}" class="relative ml-auto hidden w-56 md:block lg:hidden xl:block">
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="পণ্য খুঁজুন..." class="input rounded-full pr-10" aria-label="পণ্য খুঁজুন">
-                <button class="absolute right-3 top-1/2 -translate-y-1/2 text-leaf-600" aria-label="খুঁজুন"><x-icon name="search" class="size-4" /></button>
-            </form>
+            <x-search-box class="ml-auto hidden w-56 md:block lg:hidden xl:block" />
             <div class="ml-auto flex items-center gap-1 md:ml-0 lg:ml-auto xl:ml-0">
                 <a href="{{ route('wishlist.index') }}" class="hidden size-10 place-items-center rounded-full hover:bg-leaf-100 sm:grid" aria-label="পছন্দের তালিকা"><x-icon name="heart" /></a>
                 <a href="{{ auth()->check() ? route(auth()->user()->homeRoute()) : route('login') }}" class="grid size-10 place-items-center rounded-full hover:bg-leaf-100" aria-label="আমার অ্যাকাউন্ট"><x-icon name="user" /></a>
@@ -44,7 +41,7 @@
         </div>
         <div x-show="open" x-cloak x-transition class="border-t border-leaf-100 bg-white lg:hidden">
             <div class="container-page space-y-1 py-3">
-                <form action="{{ route('products.index') }}" class="pb-2 md:hidden"><input type="search" name="q" placeholder="পণ্য খুঁজুন..." class="input" aria-label="পণ্য খুঁজুন"></form>
+                <x-search-box class="mb-2 md:hidden" />
                 @foreach ($nav as [$route, $label])
                     <a href="{{ route($route) }}" class="block rounded-xl px-3 py-2 font-semibold hover:bg-leaf-50">{{ $label }}</a>
                 @endforeach

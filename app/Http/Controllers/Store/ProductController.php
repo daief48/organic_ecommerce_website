@@ -42,6 +42,50 @@ class ProductController extends Controller
                     ->where(fn ($w) => $w->where('season_start_month', '<=', $month)->orWhere('season_end_month', '>=', $month))));
     }
 
+    /** The shop search: product name, short description or category name. */
+    public static function matching(Builder $query, string $term): Builder
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        return $query->where(fn ($q) => $q
+            ->where('name', 'like', $like)
+            ->orWhere('short_description', 'like', $like)
+            ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)));
+    }
+
+    /** JSON for the search box dropdown. An empty term returns the best sellers. */
+    public function suggest(Request $request)
+    {
+        $term = is_string($q = $request->query('q')) ? mb_substr(trim($q), 0, 100) : '';
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $query = self::visible()->has('activeVariants')->with(['category', 'activeVariants']);
+
+        if ($term !== '') {
+            // names that match come before description or category matches
+            self::matching($query, $term)->orderByRaw('case when name like ? then 0 else 1 end', [$like]);
+        }
+
+        $categories = Category::active()
+            ->when($term !== '', fn ($c) => $c->where('name', 'like', $like))
+            ->take($term === '' ? 6 : 3)
+            ->get();
+
+        return response()->json([
+            'categories' => $categories->map(fn ($c) => [
+                'name' => $c->name,
+                'url' => route('products.index', ['category' => $c->slug]),
+            ]),
+            'products' => $query->orderByDesc('sold_count')->take(5)->get()->map(fn ($p) => [
+                'name' => $p->name,
+                'url' => route('products.show', $p),
+                'price' => money($p->default_variant->price).' / '.$p->default_variant->label,
+                'image' => $p->image_url,
+                'emoji' => $p->emoji,
+                'color' => $p->category->color ?: '#e2eee3',
+            ]),
+        ]);
+    }
+
     public function index(Request $request)
     {
         $text = fn (string $key) => is_string($value = $request->query($key)) ? trim($value) : '';
@@ -72,11 +116,7 @@ class ProductController extends Controller
             ->withMin('activeVariants as min_price', 'price');
 
         if ($filters['q'] !== '') {
-            $like = '%'.addcslashes($filters['q'], '%_\\').'%';
-            $query->where(fn ($q) => $q
-                ->where('name', 'like', $like)
-                ->orWhere('short_description', 'like', $like)
-                ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)));
+            self::matching($query, $filters['q']);
         }
 
         if ($filters['category'] !== '') {

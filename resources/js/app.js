@@ -5,6 +5,48 @@ import '@fontsource/hind-siliguri/700.css';
 import '@fontsource/noto-serif-bengali/700.css';
 import Alpine from 'alpinejs';
 
+// search box dropdown: suggestions while typing, best sellers on an empty box
+Alpine.data('search', (endpoint) => ({
+    term: '', show: false, products: [], categories: [], active: -1, loaded: null, timer: null, request: null,
+
+    init() { this.term = this.$refs.input.value; },
+    // the order here is the order on screen: categories first, then products
+    get links() { return [...this.categories, ...this.products]; },
+    focus() { this.show = true; this.load(); },
+    type() {
+        this.show = true;
+        this.active = -1;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.load(), 200);
+    },
+    async load() {
+        const term = this.term.trim();
+        if (term === this.loaded) return;
+        this.request?.abort();
+        this.request = new AbortController();
+        try {
+            const response = await fetch(`${endpoint}?q=${encodeURIComponent(term)}`, { signal: this.request.signal, headers: { Accept: 'application/json' } });
+            if (!response.ok) return;
+            const { products, categories } = await response.json();
+            Object.assign(this, { products, categories, loaded: term, active: -1 });
+        } catch {
+            // a newer keystroke cancelled this one, or we are offline: Enter still searches
+        }
+    },
+    move(step) {
+        const count = this.links.length;
+        if (!count) return;
+        this.show = true;
+        this.active = this.active < 0 && step < 0 ? count - 1 : (this.active + step + count) % count;
+    },
+    go(event) {
+        if (this.show && this.links[this.active]) {
+            event.preventDefault();
+            window.location = this.links[this.active].url;
+        }
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();
 

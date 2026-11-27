@@ -95,6 +95,24 @@ class StorefrontTest extends TestCase
         $this->get('/products?q[]=1&min[]=2&sort=bad&category[]=x')->assertOk();
     }
 
+    public function test_search_suggestions(): void
+    {
+        $slugs = fn (array $query) => collect($this->getJson(route('search.suggest', $query))->assertOk()->json('products'))
+            ->map(fn ($p) => basename($p['url']))->all();
+
+        // empty box: best sellers and categories
+        $this->assertSame('sundarban-honey', $slugs([])[0]);
+        $this->assertCount(5, $slugs([]));
+        $this->getJson(route('search.suggest'))->assertJsonStructure(['categories' => [['name', 'url']], 'products' => [['name', 'url', 'price', 'emoji', 'color']]]);
+
+        $this->assertContains('pure-ghee', $slugs(['q' => 'গাওয়া']));
+        $this->assertSame([], $slugs(['q' => '%%%']));
+        $this->getJson('/search/suggest?q[]=x')->assertOk();
+
+        $this->product('pure-ghee')->update(['is_active' => false]);
+        $this->assertNotContains('pure-ghee', $slugs(['q' => 'গাওয়া']));
+    }
+
     public function test_inactive_products_and_categories_are_hidden(): void
     {
         $this->product('sundarban-honey')->update(['is_active' => false]);

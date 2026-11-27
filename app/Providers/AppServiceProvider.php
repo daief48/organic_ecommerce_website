@@ -21,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
         Paginator::defaultView('components.pagination');
         Paginator::defaultSimpleView('components.pagination');
 
-        RateLimiter::for('forms', fn (Request $request) => Limit::perMinute(10)->by($request->ip().'|'.$request->route()?->getName()));
+        // search suggestions fire while typing, so they get their own generous bucket
+        RateLimiter::for('suggest', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+
+        RateLimiter::for('forms',fn (Request $request) => Limit::perMinute(10)->by($request->ip().'|'.$request->route()?->getName()));
     }
 }
