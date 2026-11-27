@@ -53,9 +53,32 @@ class Logo
         File::ensureDirectoryExists(public_path('images'));
         imagealphablending($image, false);
         imagesavealpha($image, true);
+        self::clearWhiteBackground($image);
         $target = public_path('images/logo.png');
         imagepng($image, $target);
 
         return $target;
+    }
+
+    /** Make a white backdrop transparent, with a soft edge so JPEG noise leaves no halo. */
+    private static function clearWhiteBackground(\GdImage $image): void
+    {
+        $lightness = fn (int $rgb) => min(($rgb >> 16) & 0xFF, ($rgb >> 8) & 0xFF, $rgb & 0xFF);
+
+        if ($lightness(imagecolorat($image, 0, 0)) < 240) {
+            return;
+        }
+
+        for ($y = 0; $y < imagesy($image); $y++) {
+            for ($x = 0; $x < imagesx($image); $x++) {
+                $rgb = imagecolorat($image, $x, $y);
+                $light = $lightness($rgb);
+                if ($light <= 232) {
+                    continue;
+                }
+                $alpha = (int) min(127, round(127 * ($light - 232) / 15));
+                imagesetpixel($image, $x, $y, ($alpha << 24) | ($rgb & 0xFFFFFF));
+            }
+        }
     }
 }

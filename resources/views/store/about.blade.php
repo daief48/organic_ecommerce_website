@@ -1,12 +1,14 @@
 <x-layouts.store title="আমাদের সম্পর্কে">
-    <section class="relative overflow-hidden bg-gradient-to-br from-sun-100 via-cream to-leaf-100">
-        <div class="container-page grid items-center gap-8 py-14 lg:grid-cols-[1.4fr_1fr] lg:py-20">
+    <section class="hero-forest relative overflow-hidden text-white">
+        <div class="dot-grid pointer-events-none absolute inset-0"></div>
+        <x-leaves :count="8" />
+        <div class="rise container-page relative grid items-center gap-8 py-14 lg:grid-cols-[1.4fr_1fr] lg:py-20">
             <div>
-                <p class="eyebrow">আমাদের সম্পর্কে</p>
-                <h1 class="mt-3 font-display text-3xl leading-snug text-leaf-900 sm:text-5xl sm:leading-snug">{{ shop_name() }}</h1>
-                <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink/70">মৌ খামার থেকে শুরু, আর লক্ষ্য একটাই — খাঁটি মধু ও প্রাকৃতিক খাবার সরাসরি আপনার ঘরে পৌঁছে দেওয়া।</p>
+                <p class="eyebrow !text-sun-300">আমাদের সম্পর্কে</p>
+                <h1 class="mt-3 font-display text-3xl leading-snug sm:text-5xl sm:leading-snug">{{ shop_name() }}</h1>
+                <p class="mt-5 max-w-2xl text-lg leading-relaxed text-leaf-100/80">মৌ খামার থেকে শুরু, আর লক্ষ্য একটাই — খাঁটি মধু ও প্রাকৃতিক খাবার সরাসরি আপনার ঘরে পৌঁছে দেওয়া।</p>
                 <div class="mt-7 flex flex-wrap gap-3">
-                    <a href="{{ route('products.index') }}" class="btn btn-primary btn-lg">পণ্য দেখুন</a>
+                    <a href="{{ route('products.index') }}" class="btn btn-accent btn-lg">পণ্য দেখুন</a>
                     <a href="{{ route('contact') }}" class="btn btn-outline btn-lg">যোগাযোগ করুন</a>
                 </div>
             </div>

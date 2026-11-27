@@ -3,14 +3,16 @@
     $title = $current?->name ?? 'সব পণ্য';
 @endphp
 <x-layouts.store :title="$title">
-    <section class="border-b border-leaf-100 bg-gradient-to-r from-sun-100 via-cream to-leaf-100">
-        <div class="container-page py-8 sm:py-10">
-            <nav class="text-xs text-ink/50" aria-label="ব্রেডক্রাম্ব">
-                <a href="{{ route('home') }}" class="hover:text-leaf-700">হোম</a> /
-                <a href="{{ route('products.index') }}" class="hover:text-leaf-700">পণ্য</a>@if ($current) / {{ $current->name }}@endif
+    <section class="hero-forest relative overflow-hidden text-white">
+        <div class="dot-grid pointer-events-none absolute inset-0"></div>
+        <x-leaves :count="8" />
+        <div class="rise container-page relative py-10 sm:py-14">
+            <nav class="text-xs text-leaf-100/70" aria-label="ব্রেডক্রাম্ব">
+                <a href="{{ route('home') }}" class="hover:text-sun-300">হোম</a> /
+                <a href="{{ route('products.index') }}" class="hover:text-sun-300">পণ্য</a>@if ($current) / {{ $current->name }}@endif
             </nav>
-            <h1 class="mt-2 font-display text-3xl leading-snug text-leaf-900 sm:text-4xl">@if ($current)<span aria-hidden="true">{{ $current->emoji }}</span> @endif{{ $title }}</h1>
-            @if ($current?->description)<p class="mt-2 max-w-2xl text-sm text-ink/60">{{ $current->description }}</p>@endif
+            <h1 class="mt-2 font-display text-3xl leading-snug sm:text-4xl">@if ($current)<span aria-hidden="true">{{ $current->emoji }}</span> @endif{{ $title }}</h1>
+            @if ($current?->description)<p class="mt-2 max-w-2xl text-sm text-leaf-100/75">{{ $current->description }}</p>@endif
         </div>
     </section>
 

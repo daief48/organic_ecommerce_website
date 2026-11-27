@@ -21,8 +21,8 @@
     @endif
     <header x-data="{ open: false, scrolled: false }" @scroll.window.passive="scrolled = window.scrollY > (scrolled ? 20 : 90)"
             class="sticky top-0 z-40 border-b border-leaf-100 bg-white/90 backdrop-blur-lg transition-shadow duration-300" :class="scrolled && 'shadow-lift'">
-        <div class="container-page flex h-20 items-center gap-3 transition-all duration-300" :class="scrolled && '!h-16'">
-            <a href="{{ route('home') }}" class="shrink-0" aria-label="{{ $shop }}"><x-logo class="h-14" /></a>
+        <div class="container-page flex h-24 items-center gap-3 transition-all duration-300" :class="scrolled && '!h-20'">
+            <a href="{{ route('home') }}" class="shrink-0" aria-label="{{ $shop }}"><x-logo compact class="h-[5.25rem]" ::class="scrolled && '!h-[4.25rem]'" /></a>
             <nav class="ml-4 hidden items-center gap-1 lg:flex">
                 @foreach ($nav as [$route, $label])
                     <a href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif class="nav-link whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition {{ request()->routeIs($route) ? 'bg-leaf-100 text-leaf-800' : 'text-ink/70 hover:text-leaf-700' }}">{{ $label }}</a>
