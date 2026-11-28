@@ -1,6 +1,6 @@
 <x-layouts.store title="লগইন">
     <x-auth-card eyebrow="স্বাগতম" title="লগইন করুন" subtitle="আপনার অ্যাকাউন্টে ঢুকতে তথ্য দিন।">
-        <form method="POST" action="{{ route('login.attempt') }}" class="mt-8 space-y-5"
+        <form method="POST" action="{{ route('login.attempt') }}" class="mt-5 space-y-4"
               x-data="{ show: false, caps: false, sending: false }" @submit="sending = true" @pageshow.window="sending = false">
             @csrf
             <div>
@@ -34,10 +34,10 @@
             </button>
         </form>
 
-        <div class="mt-7 flex items-center gap-3 text-xs font-semibold text-ink/40">
+        <div class="mt-5 flex items-center gap-3 text-xs font-semibold text-ink/40">
             <span class="h-px flex-1 bg-leaf-100"></span> অ্যাকাউন্ট নেই? <span class="h-px flex-1 bg-leaf-100"></span>
         </div>
-        <a href="{{ route('register') }}" class="btn btn-outline btn-lg mt-4 w-full"><x-icon name="plus" class="size-4" /> নতুন অ্যাকাউন্ট খুলুন</a>
-        <p class="mt-5 text-center text-xs text-ink/55">অ্যাকাউন্ট ছাড়াও অর্ডার করা যায় · <a href="{{ route('track.index') }}" class="font-semibold text-leaf-600 underline">অর্ডার ট্র্যাক করুন</a></p>
+        <a href="{{ route('register') }}" class="btn btn-outline mt-3 w-full"><x-icon name="plus" class="size-4" /> নতুন অ্যাকাউন্ট খুলুন</a>
+        <p class="mt-3 text-center text-xs text-ink/55">অ্যাকাউন্ট ছাড়াও অর্ডার করা যায় · <a href="{{ route('track.index') }}" class="font-semibold text-leaf-600 underline">অর্ডার ট্র্যাক করুন</a></p>
     </x-auth-card>
 </x-layouts.store>
