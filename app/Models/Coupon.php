@@ -13,6 +13,15 @@ class Coupon extends Model
         return ['starts_at' => 'date', 'ends_at' => 'date', 'is_active' => 'boolean'];
     }
 
+    /** Coupons a customer can use today: errorFor() without the minimum order check. */
+    public function scopeUsable($q)
+    {
+        return $q->where('is_active', true)
+            ->where(fn ($w) => $w->whereNull('starts_at')->orWhereDate('starts_at', '<=', today()))
+            ->where(fn ($w) => $w->whereNull('ends_at')->orWhereDate('ends_at', '>=', today()))
+            ->where(fn ($w) => $w->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'));
+    }
+
     /** Reason the coupon can not be used, or null when it is valid. */
     public function errorFor(float $subtotal): ?string
     {

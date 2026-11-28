@@ -189,6 +189,22 @@ class AdminCatalogTest extends TestCase
         $this->get(route('admin.stock.history', ['variant' => $variant->id]))->assertOk()->assertSee('চালান');
     }
 
+    public function test_active_coupon_filter_lists_only_usable_coupons(): void
+    {
+        Coupon::query()->delete();
+        $make = fn (string $code, array $extra = []) => Coupon::create(array_merge(['code' => $code, 'type' => 'fixed', 'value' => 5, 'min_order' => 0, 'is_active' => true], $extra));
+        $make('OPEN');
+        $make('TODAY', ['starts_at' => today(), 'ends_at' => today(), 'usage_limit' => 2, 'used_count' => 1]);
+        $make('OFF', ['is_active' => false]);
+        $make('LATER', ['starts_at' => today()->addDay()]);
+        $make('OVER', ['ends_at' => today()->subDay()]);
+        $make('USEDUP', ['usage_limit' => 2, 'used_count' => 2]);
+
+        $this->actingAs($this->user('manager'))->get(route('admin.coupons.index', ['status' => 'active']))
+            ->assertViewHas('coupons', fn ($coupons) => $coupons->pluck('code')->sort()->values()->all() === ['OPEN', 'TODAY'])
+            ->assertViewHas('stats', fn ($stats) => $stats['active'] === 2);
+    }
+
     public function test_coupon_banner_zone_and_review_actions(): void
     {
         $this->actingAs($this->user('manager'));

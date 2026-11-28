@@ -13,7 +13,7 @@ class CouponController extends Controller
     {
         $coupons = Coupon::query()
             ->when($request->query('q'), fn ($q, $term) => $q->where('code', 'like', "%{$term}%"))
-            ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true)->where(fn ($w) => $w->whereNull('ends_at')->orWhereDate('ends_at', '>=', today())))
+            ->when($request->query('status') === 'active', fn ($q) => $q->usable())
             ->when($request->query('status') === 'inactive', fn ($q) => $q->where('is_active', false))
             ->when($request->query('status') === 'expired', fn ($q) => $q->whereDate('ends_at', '<', today()))
             ->latest('id')
@@ -21,7 +21,7 @@ class CouponController extends Controller
 
         $stats = [
             'total' => Coupon::count(),
-            'active' => Coupon::where('is_active', true)->where(fn ($w) => $w->whereNull('ends_at')->orWhereDate('ends_at', '>=', today()))->count(),
+            'active' => Coupon::usable()->count(),
             'expired' => Coupon::whereDate('ends_at', '<', today())->count(),
             'used' => (int) Coupon::sum('used_count'),
         ];

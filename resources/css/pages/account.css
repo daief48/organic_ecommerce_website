@@ -51,6 +51,9 @@
 .auth-field:focus-within { border-color: var(--color-leaf-500); background: #fff; box-shadow: 0 0 0 4px var(--color-leaf-100); color: var(--color-leaf-700); }
 .auth-field:has([aria-invalid='true']) { border-color: var(--color-clay-500); }
 .auth-field input { min-width: 0; flex: 1; padding: .85rem 0; border: 0; background: transparent; color: var(--color-ink); font-size: 1rem; outline: none; }
-.auth-eye { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-right: -.5rem; border-radius: 999px; color: var(--color-leaf-600); }
+.auth-field textarea { min-width: 0; flex: 1; padding: .85rem 0; border: 0; background: transparent; color: var(--color-ink); font-size: 1rem; outline: none; resize: vertical; }
+.auth-field.is-area { align-items: flex-start; }
+.auth-field.is-area > svg { margin-top: 1rem; }
+.auth-eye { flex-shrink: 0; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-right: -.5rem; border-radius: 999px; color: var(--color-leaf-600); }
 .auth-eye:hover { background: var(--color-leaf-100); }
 .auth-eye:focus-visible { outline: 2px solid var(--color-leaf-500); }
