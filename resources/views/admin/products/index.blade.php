@@ -33,77 +33,91 @@
         <button class="btn btn-outline"><x-icon name="search" class="size-4" /> খুঁজুন</button>
     </form>
 
+    {{-- one tap category filter; keeps the other filters --}}
+    <nav class="prod-chips" aria-label="ক্যাটাগরি অনুযায়ী দেখুন">
+        <a href="{{ route('admin.products.index', request()->except('category', 'page')) }}" class="prod-chip {{ request('category') ? '' : 'is-active' }}">সব ক্যাটাগরি</a>
+        @foreach ($categories as $id => $name)
+            <a href="{{ route('admin.products.index', ['category' => $id] + request()->except('page')) }}" @class(['prod-chip', 'is-active' => (string) request('category') === (string) $id]) @if ((string) request('category') === (string) $id) aria-current="true" @endif>{{ $name }}</a>
+        @endforeach
+    </nav>
+
     <div class="catalog-listhead">
         <p>{{ bn($products->total()) }}টি পণ্য</p>
         @if ($filtered)<a href="{{ route('admin.products.index') }}" class="catalog-reset"><x-icon name="close" class="size-3.5" /> ফিল্টার মুছুন</a>@endif
     </div>
 
-    <div class="card overflow-hidden">
-        <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>পণ্য</th><th>ক্যাটাগরি</th><th>দাম</th><th>মজুত</th><th>বিক্রি</th><th>অবস্থা</th><th class="text-right">কাজ</th></tr></thead>
-                <tbody>
-                    @forelse ($products as $product)
-                        @php
-                            $active = $product->variants->where('is_active', true);
-                            $low = $active->contains(fn ($v) => $v->isLowStock());
-                        @endphp
-                        <tr>
-                            <td>
-                                <div class="flex min-w-56 items-center gap-3">
-                                    <x-product-art :product="$product" class="size-16 shrink-0" emojiClass="text-3xl" />
-                                    <div class="min-w-0">
-                                        <a href="{{ route('admin.products.edit', $product) }}" class="font-semibold text-leaf-900 hover:text-leaf-600">{{ $product->name }}</a>
-                                        <div class="mt-1 flex flex-wrap gap-1">
-                                            @if ($product->is_featured)<span class="badge badge-yellow"><x-icon name="star" class="size-3" /> বিশেষ</span>@endif
-                                            @if ($product->is_seasonal)<span class="badge badge-blue">মৌসুমি</span>@endif
-                                            @if ($product->isExpired())<span class="badge badge-red">মেয়াদোত্তীর্ণ</span>@endif
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>{{ $product->category?->name }}</td>
-                            <td class="whitespace-nowrap font-semibold">
-                                @if ($active->isEmpty())
-                                    —
-                                @elseif ((float) $active->min('price') === (float) $active->max('price'))
-                                    {{ money($active->min('price')) }}
-                                @else
-                                    {{ money($active->min('price')) }} – {{ money($active->max('price')) }}
-                                @endif
-                            </td>
-                            <td>
-                                <span class="badge badge-dot {{ $active->sum('stock') <= 0 ? 'badge-red' : ($low ? 'badge-yellow' : 'badge-green') }}">{{ bn($active->sum('stock')) }}</span>
-                                <p class="mt-1 whitespace-nowrap text-xs text-ink/50">{{ bn($active->count()) }}টি ভ্যারিয়েন্ট</p>
-                            </td>
-                            <td>{{ bn($product->sold_count ?? 0) }}</td>
-                            <td><span class="badge {{ $product->is_active ? 'badge-green' : 'badge-gray' }}">{{ $product->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়' }}</span></td>
-                            <td>
-                                <div class="catalog-actions">
-                                    <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-outline btn-sm" aria-label="সম্পাদনা" title="সম্পাদনা"><x-icon name="edit" class="size-4" /></a>
-                                    <form method="POST" action="{{ route('admin.products.destroy', $product) }}" data-confirm="পণ্যটি মুছে ফেলবেন? অর্ডার ইতিহাস থাকলে এটি নিষ্ক্রিয় হবে।">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-danger btn-sm" aria-label="মুছুন" title="মুছুন"><x-icon name="trash" class="size-4" /></button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7">
-                                <x-catalog-empty title="কোনো পণ্য পাওয়া যায়নি।" icon="box">
-                                    @if ($filtered)
-                                        <a href="{{ route('admin.products.index') }}" class="btn btn-outline btn-sm">ফিল্টার মুছুন</a>
-                                    @else
-                                        <a href="{{ route('admin.products.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="size-4" /> নতুন পণ্য</a>
-                                    @endif
-                                </x-catalog-empty>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+    @if ($products->isEmpty())
+        <div class="card">
+            <x-catalog-empty title="কোনো পণ্য পাওয়া যায়নি।" icon="box">
+                @if ($filtered)
+                    <a href="{{ route('admin.products.index') }}" class="btn btn-outline btn-sm">ফিল্টার মুছুন</a>
+                @else
+                    <a href="{{ route('admin.products.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="size-4" /> নতুন পণ্য</a>
+                @endif
+            </x-catalog-empty>
         </div>
-    </div>
+    @else
+        <div class="prod-grid">
+            @foreach ($products as $product)
+                @php
+                    $active = $product->variants->where('is_active', true);
+                    $stock = $active->sum('stock');
+                    $low = $active->contains(fn ($v) => $v->isLowStock());
+                    $tone = $stock <= 0 ? 'is-out' : ($low ? 'is-low' : 'is-ok');
+                @endphp
+                <article @class(['card prod-card group', 'is-off' => ! $product->is_active])>
+                    <div class="prod-photo">
+                        <a href="{{ route('admin.products.edit', $product) }}" tabindex="-1" aria-hidden="true">
+                            <x-product-art :product="$product" class="aspect-[4/3] w-full !rounded-none" emojiClass="text-6xl" />
+                        </a>
+                        <div class="prod-flags">
+                            @if ($product->is_featured)<span class="badge badge-yellow"><x-icon name="star" class="size-3" /> বিশেষ</span>@endif
+                            @if ($product->is_seasonal)<span class="badge badge-blue">মৌসুমি</span>@endif
+                            @if ($product->isExpired())<span class="badge badge-red">মেয়াদোত্তীর্ণ</span>@endif
+                        </div>
+                        <span class="prod-state badge badge-dot {{ $product->is_active ? 'badge-green' : 'badge-gray' }}">{{ $product->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়' }}</span>
+                    </div>
+
+                    <div class="prod-body">
+                        <p class="text-xs font-semibold text-leaf-600">{{ $product->category?->name }}</p>
+                        <h3 class="prod-name"><a href="{{ route('admin.products.edit', $product) }}">{{ $product->name }}</a></h3>
+                        <p class="mt-1 font-display text-lg text-leaf-900">
+                            @if ($active->isEmpty())
+                                —
+                            @elseif ((float) $active->min('price') === (float) $active->max('price'))
+                                {{ money($active->min('price')) }}
+                            @else
+                                {{ money($active->min('price')) }} – {{ money($active->max('price')) }}
+                            @endif
+                        </p>
+
+                        <ul class="prod-variants" aria-label="ভ্যারিয়েন্ট অনুযায়ী মজুত">
+                            @forelse ($active as $variant)
+                                <li @class(['is-out' => $variant->stock <= 0, 'is-low' => $variant->stock > 0 && $variant->isLowStock()])>{{ $variant->label }} <b>{{ bn($variant->stock) }}</b></li>
+                            @empty
+                                <li class="is-out">সক্রিয় ভ্যারিয়েন্ট নেই</li>
+                            @endforelse
+                        </ul>
+
+                        <dl class="prod-figures">
+                            <div class="{{ $tone }}"><dt>{{ $stock <= 0 ? 'স্টক শেষ' : ($low ? 'কম স্টক' : 'মজুত') }}</dt><dd>{{ bn($stock) }}</dd></div>
+                            <div><dt>বিক্রি</dt><dd>{{ bn($product->sold_count ?? 0) }}</dd></div>
+                        </dl>
+                    </div>
+
+                    <div class="prod-actions">
+                        <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-primary btn-sm flex-1"><x-icon name="edit" class="size-4" /> সম্পাদনা</a>
+                        @if ($product->is_active && $product->category?->is_active)
+                            <a href="{{ route('products.show', $product) }}" target="_blank" class="btn btn-outline btn-sm" aria-label="দোকানে দেখুন" title="দোকানে দেখুন"><x-icon name="eye" class="size-4" /></a>
+                        @endif
+                        <form method="POST" action="{{ route('admin.products.destroy', $product) }}" data-confirm="পণ্যটি মুছে ফেলবেন? অর্ডার ইতিহাস থাকলে এটি নিষ্ক্রিয় হবে।">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-danger btn-sm" aria-label="মুছুন" title="মুছুন"><x-icon name="trash" class="size-4" /></button>
+                        </form>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    @endif
     {{ $products->links() }}
 </x-layouts.admin>

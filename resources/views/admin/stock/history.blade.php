@@ -43,33 +43,44 @@
         </div>
     @endif
 
-    <div class="card overflow-hidden">
-        <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>সময়</th><th>পণ্য</th><th>ধরন</th><th>পরিবর্তন</th><th>অবশিষ্ট</th><th>কে করেছেন</th><th>নোট</th></tr></thead>
-                <tbody>
-                    @forelse ($movements as $movement)
-                        <tr>
-                            <td class="whitespace-nowrap text-ink/60">{{ bn_date($movement->created_at, true) }}</td>
-                            <td><p class="min-w-44 font-semibold text-leaf-900">{{ $movement->variant?->product?->name }}</p><p class="text-xs text-ink/50">{{ $movement->variant?->label }}</p></td>
-                            <td class="whitespace-nowrap"><span class="badge badge-dot {{ ['in' => 'badge-green', 'out' => 'badge-red', 'adjust' => 'badge-yellow', 'order' => 'badge-blue', 'cancel' => 'badge-gray'][$movement->type] ?? 'badge-gray' }}">{{ $movement->type_label }}</span></td>
-                            <td class="whitespace-nowrap"><span class="catalog-stock {{ $movement->quantity > 0 ? 'catalog-tone-leaf' : 'catalog-tone-clay' }}">{{ $movement->quantity > 0 ? '+' : '−' }}{{ bn(abs($movement->quantity)) }}</span></td>
-                            <td class="font-semibold">{{ bn($movement->balance_after) }}</td>
-                            <td>{{ $movement->user?->name ?? 'গ্রাহক / সিস্টেম' }}</td>
-                            <td class="text-ink/70">{{ $movement->note ?? '—' }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7">
-                                <x-catalog-empty title="কোনো রেকর্ড পাওয়া যায়নি।" icon="chart">
-                                    @if ($filtered)<a href="{{ $reset }}" class="btn btn-outline btn-sm">ফিল্টার মুছুন</a>@endif
-                                </x-catalog-empty>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+    @if ($movements->isEmpty())
+        <div class="card">
+            <x-catalog-empty title="কোনো রেকর্ড পাওয়া যায়নি।" icon="chart">
+                @if ($filtered)<a href="{{ $reset }}" class="btn btn-outline btn-sm">ফিল্টার মুছুন</a>@endif
+            </x-catalog-empty>
         </div>
-    </div>
+    @else
+        @php
+            $looks = ['in' => ['plus', 'catalog-tone-leaf', 'badge-green'], 'out' => ['minus', 'catalog-tone-clay', 'badge-red'], 'adjust' => ['edit', 'catalog-tone-sun', 'badge-yellow'], 'order' => ['bag', 'stk-tone-sky', 'badge-blue'], 'cancel' => ['close', 'catalog-tone-gray', 'badge-gray']];
+        @endphp
+        <div class="space-y-5">
+            @foreach ($movements->getCollection()->groupBy(fn ($m) => $m->created_at->toDateString()) as $day)
+                <section>
+                    <h2 class="stk-day">{{ bn_date($day->first()->created_at) }} <span>{{ bn($day->count()) }}টি রেকর্ড</span></h2>
+                    <ul class="card stk-log">
+                        @foreach ($day as $movement)
+                            @php [$icon, $tone, $badge] = $looks[$movement->type] ?? ['box', 'catalog-tone-gray', 'badge-gray']; @endphp
+                            <li>
+                                <span class="stk-log-icon {{ $tone }}" aria-hidden="true"><x-icon :name="$icon" class="size-4.5" /></span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                        <span class="font-semibold text-leaf-900">{{ $movement->variant?->product?->name }}</span>
+                                        <span class="text-xs text-ink/50">{{ $movement->variant?->label }}</span>
+                                        <span class="badge badge-dot {{ $badge }}">{{ $movement->type_label }}</span>
+                                    </p>
+                                    @if ($movement->note)<p class="mt-0.5 break-words text-sm text-ink/70">{{ $movement->note }}</p>@endif
+                                    <p class="text-xs text-ink/45">{{ bn($movement->created_at->format('g:i')) }} {{ $movement->created_at->format('A') }} · {{ $movement->user?->name ?? 'গ্রাহক / সিস্টেম' }}</p>
+                                </div>
+                                <div class="stk-change">
+                                    <span class="catalog-stock {{ $movement->quantity > 0 ? 'catalog-tone-leaf' : 'catalog-tone-clay' }}">{{ $movement->quantity > 0 ? '+' : '−' }}{{ bn(abs($movement->quantity)) }}</span>
+                                    <span class="text-xs text-ink/55">অবশিষ্ট {{ bn($movement->balance_after) }}</span>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endforeach
+        </div>
+    @endif
     {{ $movements->links() }}
 </x-layouts.admin>

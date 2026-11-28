@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Shop;
 
+use App\Exceptions\AdvanceRequired;
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Services\Cart;
 use App\Services\OrderService;
+use App\Services\RiskService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -43,6 +45,8 @@ class CheckoutController extends Controller
             'zones' => DeliveryZone::active()->get(),
             'methods' => $this->paymentMethods(),
             'user' => auth()->user(),
+            // only the size rule can be shown up front; the others depend on the phone number
+            'advanceThreshold' => app(RiskService::class)->advanceThreshold(),
         ]);
     }
 
@@ -61,18 +65,27 @@ class CheckoutController extends Controller
             'address' => ['required', 'string', 'min:10', 'max:500'],
             'delivery_zone_id' => ['required', 'integer', Rule::exists('delivery_zones', 'id')->where('is_active', true)],
             'payment_method' => ['required', Rule::in(array_keys($this->paymentMethods()))],
-            'transaction_id' => ['nullable', 'required_if:payment_method,bkash,nagad', 'string', 'min:6', 'max:60', 'regex:/^[A-Za-z0-9\-]+$/'],
+            'transaction_id' => ['nullable', 'required_if:payment_method,bkash,nagad', 'string', 'min:6', 'max:60', 'regex:/^[A-Za-z0-9]+$/'],
             'note' => ['nullable', 'string', 'max:500'],
+            'advance_method' => ['nullable', 'required_with:advance_transaction_id', Rule::in(array_keys(array_diff_key($this->paymentMethods(), ['cod' => 0])))],
+            'advance_transaction_id' => ['nullable', 'string', 'min:6', 'max:60', 'regex:/^[A-Za-z0-9]+$/'],
         ], [
             'phone.regex' => 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)।',
             'address.min' => 'পূর্ণ ঠিকানা লিখুন (কমপক্ষে ১০ অক্ষর)।',
             'transaction_id.required_if' => 'বিকাশ/নগদ পেমেন্টের ট্রানজ্যাকশন আইডি দিন।',
             'transaction_id.min' => 'ট্রানজ্যাকশন আইডিটি সঠিক নয়।',
             'transaction_id.regex' => 'ট্রানজ্যাকশন আইডিতে শুধু ইংরেজি অক্ষর ও সংখ্যা দিন।',
+            'advance_method.required_with' => 'অগ্রিম কোন মাধ্যমে পাঠিয়েছেন তা বাছুন।',
+            'advance_transaction_id.min' => 'ট্রানজ্যাকশন আইডিটি সঠিক নয়।',
+            'advance_transaction_id.regex' => 'ট্রানজ্যাকশন আইডিতে শুধু ইংরেজি অক্ষর ও সংখ্যা দিন।',
         ]);
 
         try {
-            $order = $orders->place($data, $request->user());
+            $order = $orders->place($data + ['ip_address' => $request->ip()], $request->user());
+        } catch (AdvanceRequired $e) {
+            return redirect()->route('checkout.index')->withInput()
+                ->with('advance_required', $e->amount)
+                ->withErrors(['advance_transaction_id' => $e->getMessage()]);
         } catch (DomainException $e) {
             return redirect()->route('checkout.index')->withInput()->with('error', $e->getMessage());
         }

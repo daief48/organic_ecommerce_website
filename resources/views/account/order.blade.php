@@ -49,6 +49,7 @@
                             <x-icon name="shield" class="text-leaf-600" />
                             <div class="min-w-0 break-words">
                                 <p>পেমেন্ট: <strong>{{ $order->payment_method_label }}</strong></p>
+                                @if ($order->advance_amount > 0)<p class="mt-1">অগ্রিম পাঠানোর মাধ্যম: {{ \App\Models\Order::PAYMENT_METHODS[$order->advance_method] ?? $order->advance_method }}</p>@endif
                                 @if ($order->transaction_id)<p class="mt-1">ট্রানজ্যাকশন আইডি: {{ $order->transaction_id }}</p>@endif
                                 @if ($order->courier_name)<p class="mt-1">কুরিয়ার: {{ $order->courier_name }}</p>@endif
                             </div>

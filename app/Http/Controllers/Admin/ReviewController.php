@@ -28,7 +28,10 @@ class ReviewController extends Controller
             'average' => Review::where('is_approved', true)->avg('rating'),
         ];
 
-        return view('admin.reviews.index', compact('reviews', 'pendingCount', 'stats'));
+        // approved reviews per star, for the breakdown bars
+        $ratingCounts = Review::where('is_approved', true)->selectRaw('rating, count(*) as total')->groupBy('rating')->pluck('total', 'rating');
+
+        return view('admin.reviews.index', compact('reviews', 'pendingCount', 'stats', 'ratingCounts'));
     }
 
     /** Toggle visibility on the product page. */

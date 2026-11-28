@@ -1,0 +1,98 @@
+/* page styles: admin-business (reports, settings, invoice) */
+
+/* ---------- reports: figures inside the hero ---------- */
+.biz-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.biz-figures > div { min-width: 0; padding: .65rem .7rem; border: 1px solid #ffffff22; border-radius: 1rem; background: #ffffff14; }
+.biz-figures > div.is-main { grid-column: 1 / -1; }
+.biz-figures dt { font-size: .75rem; color: #ffffffc0; }
+.biz-figures dd { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.6; overflow-wrap: anywhere; }
+.biz-figures dd.biz-figure-hint { font-family: var(--font-sans); font-size: .7rem; line-height: 1.5; color: #ffffff99; }
+.biz-figures > .is-main > dd:not(.biz-figure-hint) { font-size: 1.9rem; }
+@media (min-width: 1024px) {
+    .biz-figures { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
+    .biz-figures > div.is-main { grid-column: auto; }
+}
+
+/* ---------- reports: sales chart (one series, one hue) ---------- */
+.biz-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .9rem; margin-bottom: 1rem; padding: .6rem .9rem; border-radius: 1rem; background: var(--color-leaf-50); font-size: .8rem; color: color-mix(in srgb, var(--color-ink) 65%, transparent); }
+.biz-readout-when { width: 100%; }
+.biz-readout b { font-size: 1.35rem; color: var(--color-leaf-900); }
+@media (min-width: 640px) { .biz-readout-when { width: auto; } }
+
+.biz-chart { --biz-plot: 13rem; display: flex; gap: .5rem; }
+.biz-axis { display: flex; flex-direction: column; flex-shrink: 0; justify-content: space-between; height: calc(var(--biz-plot) + 1rem); font-size: .68rem; line-height: 1rem; text-align: right; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+/* row-reverse makes a long range open at its newest end without any script */
+.biz-scroll { display: flex; flex: 1; flex-direction: row-reverse; min-width: 0; overflow-x: auto; padding-top: .5rem; scrollbar-width: thin; }
+.biz-track { flex: 1 0 0; }
+/* gridlines at the top and middle; the baseline is the plot's border */
+.biz-plot { display: flex; align-items: flex-end; height: var(--biz-plot); border-bottom: 1px solid var(--color-leaf-200); background: linear-gradient(var(--color-leaf-100), var(--color-leaf-100)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--color-leaf-100), var(--color-leaf-100)) 0 50% / 100% 1px no-repeat; }
+.biz-plot:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: -3px; }
+/* the whole column is the hit target, the bar stays thin; 1px each side makes the 2px gap */
+.biz-column { display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; min-width: 5px; height: 100%; padding: 0 1px; cursor: pointer; }
+.biz-column.is-active { background: color-mix(in srgb, var(--color-sun-100) 80%, transparent); }
+.biz-bar { width: 100%; max-width: 1.5rem; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--color-leaf-600); }
+.biz-column.is-active > .biz-bar { background: var(--color-leaf-900); }
+.biz-dates { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0 .15rem; font-size: .68rem; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+
+@media (max-width: 479px) {
+    .admin .biz-sales th, .admin .biz-sales td { padding-inline: .5rem; }
+    .admin .biz-sales th { white-space: normal; }
+}
+
+/* ---------- reports: ranked and stock lists ---------- */
+.biz-list > li { display: flex; align-items: flex-start; gap: .8rem; padding: .8rem 1.25rem; font-size: .875rem; }
+.biz-list > li + li { border-top: 1px dashed var(--color-leaf-100); }
+.biz-rank { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: .8rem; background: var(--color-leaf-50); color: var(--color-leaf-700); font-weight: 700; }
+.biz-rank.is-first { background: linear-gradient(135deg, var(--color-sun-300), var(--color-sun-400)); color: var(--color-leaf-900); }
+.biz-rank.is-low { background: var(--color-sun-100); color: var(--color-sun-600); }
+.biz-rank.is-out { background: var(--color-clay-100); color: var(--color-clay-600); }
+
+/* ---------- settings ---------- */
+.biz-chips { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+@media (min-width: 640px) { .biz-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.biz-chips > div { display: flex; align-items: center; gap: .65rem; min-width: 0; padding: .6rem .85rem; border: 1px solid #ffffff22; border-radius: 1rem; background: #ffffff14; }
+.biz-chips dt { font-size: .72rem; color: #ffffffb0; }
+.biz-chips dd { font-weight: 700; overflow-wrap: anywhere; }
+.biz-box { min-width: 0; padding: 1rem; border: 1px solid var(--color-leaf-100); border-radius: 1.2rem; background: linear-gradient(180deg, #f2f7f2, #fff); transition: border-color .2s ease; }
+.biz-box:focus-within { border-color: var(--color-leaf-400); }
+.biz-box.is-honey { border-color: var(--color-sun-300); background: color-mix(in srgb, var(--color-sun-100) 55%, #fff); }
+.biz-notes { display: grid; gap: .35rem; padding: .85rem 1rem .85rem 2rem; list-style: disc; border-radius: 1rem; background: var(--color-sun-100); font-size: .75rem; color: color-mix(in srgb, var(--color-ink) 75%, transparent); }
+
+/* ---------- invoice ---------- */
+.biz-inv-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 2px solid var(--color-leaf-700); }
+.biz-inv-parties { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1.25rem 0; font-size: .875rem; }
+@media (min-width: 420px) { .biz-inv-parties { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.biz-inv-box { min-width: 0; padding: .85rem 1rem; border: 1px solid var(--color-leaf-100); border-radius: 1rem; overflow-wrap: anywhere; }
+.biz-inv-table th { background: var(--color-leaf-50); }
+.biz-inv-totals { max-width: 20rem; margin: 1rem 0 0 auto; font-size: .875rem; }
+.biz-inv-totals > div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .2rem .75rem; }
+.biz-inv-totals dd { white-space: nowrap; }
+.biz-inv-totals > .is-total { margin-top: .35rem; padding-top: .5rem; border-top: 2px solid var(--color-leaf-700); font-size: 1rem; font-weight: 700; }
+.biz-inv-totals > .is-due { align-items: center; margin-top: .5rem; padding-block: .55rem; border: 2px solid var(--color-leaf-700); border-radius: .8rem; background: var(--color-leaf-50); color: var(--color-leaf-800); font-size: 1.1rem; font-weight: 700; }
+.biz-inv-thanks { margin-top: 2rem; padding-top: 1rem; border-top: 1px dashed var(--color-leaf-200); text-align: center; font-size: .875rem; color: color-mix(in srgb, var(--color-ink) 60%, transparent); }
+
+/* on a phone the price, quantity and line total share one row */
+@media screen and (max-width: 1279px) {
+    .table.biz-inv-table.stacked tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem .5rem; padding: .75rem 0; border-bottom: 1px solid var(--color-leaf-100); }
+}
+
+/* one compact, ink friendly page: no tinted fills, tighter rows */
+@media print {
+    .biz-invoice { font-size: 12px; line-height: 1.45; }
+    .biz-invoice .text-sm, .biz-inv-parties, .biz-inv-totals, .biz-inv-table, .biz-inv-thanks { font-size: 12px; line-height: 1.45; }
+    .biz-invoice h1 { font-size: 22px; line-height: 1.4; }
+    .biz-invoice .biz-inv-logo { height: 3rem; }
+    .biz-invoice .biz-inv-head p { margin-top: 0; }
+    .biz-invoice .badge { padding: .15rem .55rem; border: 1px solid var(--color-leaf-700); background: none; }
+    .biz-inv-head { flex-wrap: nowrap; padding-bottom: .6rem; }
+    .biz-inv-parties { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .75rem 0; }
+    .biz-inv-parties > :last-child { text-align: right; }
+    .biz-inv-box { padding: .5rem .7rem; border-color: #c7d1c6; border-radius: .5rem; }
+    .biz-inv-table th { padding: .3rem .5rem; border-bottom: 1px solid var(--color-leaf-700); background: none; }
+    .biz-inv-table td { padding: .18rem .5rem; border-bottom-color: #c7d1c6; }
+    .biz-inv-totals { margin-top: .6rem; }
+    .biz-inv-totals > div { padding-block: .08rem; }
+    .biz-inv-totals > .is-total { padding-top: .3rem; font-size: 13px; }
+    .biz-inv-totals > .is-due { padding-block: .35rem; background: none; font-size: 15px; }
+    .biz-inv-thanks { margin-top: .6rem; padding-top: .4rem; break-inside: avoid; }
+}

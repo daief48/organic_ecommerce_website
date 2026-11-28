@@ -1,0 +1,46 @@
+/* page styles: admin dashboard */
+
+.dash-trend { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .7rem; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #ffffff1f; color: #fff; }
+.dash-trend.is-up { background: var(--color-leaf-100); color: var(--color-leaf-800); }
+.dash-trend.is-down { background: var(--color-clay-100); color: var(--color-clay-600); }
+
+.dash-today { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.dash-today > div { min-width: 0; padding: .7rem .85rem; border: 1px solid #ffffff24; border-radius: 1.1rem; background: #ffffff14; backdrop-filter: blur(6px); }
+.dash-today dt { font-size: .72rem; line-height: 1.5; color: #ffffffb3; }
+.dash-today dd { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.6; overflow-wrap: anywhere; }
+
+/* what needs doing: zero items stay quiet */
+.dash-tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+@media (min-width: 768px) { .dash-tasks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .dash-tasks { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.dash-task { display: flex; flex-direction: column; gap: .45rem; min-width: 0; padding: .85rem; border: 1px solid var(--color-leaf-100); border-radius: 1.2rem; background: #fff; transition: translate .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.dash-task:hover { translate: 0 -3px; box-shadow: var(--shadow-soft); border-color: var(--color-leaf-300); }
+.dash-task:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+.dash-task-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .8rem; background: var(--color-leaf-50); color: var(--color-leaf-500); }
+.dash-task-count { font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: var(--color-leaf-900); }
+.dash-task-label { font-size: .75rem; line-height: 1.5; color: color-mix(in srgb, var(--color-ink) 62%, transparent); }
+.dash-task.is-due { border-color: var(--color-sun-300); background: linear-gradient(160deg, var(--color-sun-100), #fff 70%); }
+.dash-task.is-due .dash-task-icon { background: var(--color-sun-400); color: var(--color-leaf-900); }
+.dash-task.is-clear .dash-task-count { color: color-mix(in srgb, var(--color-ink) 30%, transparent); }
+
+/* order pipeline */
+.dash-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+@media (min-width: 640px) { .dash-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .dash-flow { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.dash-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; padding: .9rem .5rem; border-radius: 1.2rem; text-align: center; background: var(--color-leaf-50); transition: translate .25s ease, box-shadow .25s ease; }
+.dash-stage:hover { translate: 0 -3px; box-shadow: var(--shadow-soft); }
+.dash-stage:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+.dash-stage.is-cancelled { background: color-mix(in srgb, var(--color-clay-100) 60%, #fff); }
+@media (min-width: 1280px) {
+    /* arrow between the steps an order moves through; "cancelled" is not a step */
+    .dash-stage:nth-child(-n+4)::after { content: '›'; position: absolute; right: -.62rem; top: 50%; translate: 0 -50%; z-index: 1; display: grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 999px; background: #fff; border: 1px solid var(--color-leaf-200); color: var(--color-leaf-600); font-size: .85rem; line-height: 1; }
+}
+
+.dash-thumb { width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: .85rem; object-fit: cover; background: var(--color-leaf-50); }
+
+/* on a phone the three figures read as rows, so amounts never break */
+@media (max-width: 639px) {
+    .dash-today { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+    .dash-today > div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .45rem .85rem; }
+    .dash-today dd { font-size: 1.1rem; }
+}

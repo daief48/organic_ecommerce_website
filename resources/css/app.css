@@ -264,3 +264,8 @@
 @import './pages/account.css';
 @import './pages/admin-catalog.css';
 @import './pages/admin-operations.css';
+@import './pages/admin-dashboard.css';
+@import './pages/admin-people.css';
+@import './pages/admin-marketing.css';
+@import './pages/admin-community.css';
+@import './pages/admin-business.css';

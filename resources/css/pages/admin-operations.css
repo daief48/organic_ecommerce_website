@@ -72,6 +72,67 @@
 /* inside stacked (phone) tables the empty row must not look like a record */
 .admin .table tbody tr:has(.ops-empty):hover { background: transparent; box-shadow: none; }
 
+/* ---------- fraud protection ---------- */
+.fraud-hint { display: block; max-width: 15rem; margin-top: .3rem; font-size: .72rem; line-height: 1.5; color: color-mix(in srgb, var(--color-ink) 60%, transparent); overflow-wrap: anywhere; }
+.fraud-reasons { display: grid; gap: .35rem; padding: .75rem 1rem .75rem 2rem; list-style: disc; border-radius: 1rem; background: var(--color-leaf-50); }
+.fraud-reasons-medium { background: var(--color-sun-100); }
+.fraud-reasons-high { background: var(--color-clay-100); color: var(--color-clay-600); }
+.fraud-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .5rem; }
+.fraud-counts > div { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: .5rem .75rem; border: 1px solid var(--color-leaf-100); border-radius: .9rem; }
+.fraud-counts dt { font-size: .72rem; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+.fraud-counts dd { font-size: 1.1rem; font-weight: 700; color: var(--color-leaf-900); }
+.fraud-advance { padding: .9rem 1rem; border: 1px solid var(--color-leaf-100); border-radius: 1rem; }
+.fraud-advance.is-pending { border-color: var(--color-sun-300); background: color-mix(in srgb, var(--color-sun-100) 55%, #fff); }
+
+/* ---------- order list ---------- */
+.admin .ord-table th, .admin .ord-table td { padding-left: .75rem; padding-right: .75rem; }
+/* a coloured edge marks the rows that need a closer look */
+.admin .ord-table tbody tr.ord-row-medium > td:first-child { box-shadow: inset 3px 0 0 var(--color-sun-400); }
+.admin .ord-table tbody tr.ord-row-high > td:first-child { box-shadow: inset 3px 0 0 var(--color-clay-600); }
+.admin .ord-table tbody tr.ord-row-high { background: color-mix(in srgb, var(--color-clay-100) 35%, #fff); }
+.ord-clamp { display: -webkit-box; max-width: 11rem; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* ---------- order detail ---------- */
+.ord-hero-avatar { place-items: center; width: 3.75rem; height: 3.75rem; flex-shrink: 0; border-radius: 1.2rem; background: linear-gradient(135deg, var(--color-sun-300), var(--color-sun-400)); color: var(--color-leaf-900); font-size: 1.5rem; font-weight: 700; }
+.ord-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.ord-figures > div { min-width: 0; padding: .65rem .9rem; border: 1px solid #ffffff22; border-radius: 1rem; background: #ffffff14; }
+.ord-figures dt { font-size: .72rem; color: #ffffffb0; }
+.ord-figures dd { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.6; overflow-wrap: anywhere; }
+@media (min-width: 768px) { .ord-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.ord-next { border-top: 4px solid var(--color-sun-400) !important; }
+.ord-note { display: flex; gap: .5rem; padding: .55rem .85rem; border-radius: 1rem; background: var(--color-sun-100); color: var(--color-sun-600); font-size: .8rem; }
+.ord-note > svg { flex-shrink: 0; margin-top: .15rem; }
+
+/* rarely used, risky actions stay folded away */
+.ord-more { border: 1px solid var(--color-leaf-100); border-radius: 1rem; padding: .65rem .9rem; font-size: .875rem; }
+.ord-more > summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; list-style: none; font-weight: 600; color: var(--color-leaf-800); }
+.ord-more > summary::-webkit-details-marker { display: none; }
+.ord-more > summary.is-danger { color: var(--color-clay-600); }
+.ord-more > summary::after { content: '+'; margin-left: auto; font-size: 1.1rem; line-height: 1; }
+.ord-more[open] > summary::after { content: '−'; }
+.ord-more > summary:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 4px; border-radius: .5rem; }
+
+.ord-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+@media (min-width: 640px) { .ord-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ord-info > li { display: flex; gap: .75rem; min-width: 0; padding: .7rem .85rem; border-radius: 1rem; background: var(--color-leaf-50); }
+.ord-info small { display: block; font-size: .72rem; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+.ord-info-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: .75rem; background: #fff; color: var(--color-leaf-700); }
+
+.ord-meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+.ord-meter > span { height: .4rem; border-radius: 999px; background: var(--color-leaf-100); }
+.ord-meter-low > span.is-on { background: var(--color-leaf-500); }
+.ord-meter-medium > span.is-on { background: var(--color-sun-400); }
+.ord-meter-high > span.is-on { background: var(--color-clay-600); }
+.fraud-counts > div.is-good { border-color: var(--color-leaf-300); background: var(--color-leaf-50); }
+.fraud-counts > div.is-bad { border-color: var(--color-clay-500); background: var(--color-clay-100); }
+
+.ord-pill { cursor: pointer; }
+.ord-pill > span { display: block; padding: .45rem .85rem; border: 2px solid var(--color-leaf-100); border-radius: 999px; font-size: .8rem; font-weight: 600; transition: background .2s ease, border-color .2s ease, color .2s ease; }
+.ord-pill:hover > span { border-color: var(--color-leaf-300); }
+.ord-pill > input:checked + span { border-color: var(--color-leaf-700); background: var(--color-leaf-700); color: #fff; }
+.ord-pill > input:focus-visible + span { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+
 /* ---------- invoice ---------- */
 .ops-invoice-band { height: .45rem; background: linear-gradient(90deg, #1d4d28, #3c7f49 55%, #efb32c); }
 @media print {

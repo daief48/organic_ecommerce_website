@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderService;
+use App\Services\RiskService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,9 +41,10 @@ class OrderController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $unverifiedCount = Order::where('payment_status', 'pending_verification')->where('status', '!=', 'cancelled')->count();
+        $unverifiedCount = Order::awaitingVerification()->count();
+        $risks = app(RiskService::class)->assessMany($orders->getCollection());
 
-        return view('admin.orders.index', compact('orders', 'counts', 'filters', 'unverifiedCount'));
+        return view('admin.orders.index', compact('orders', 'counts', 'filters', 'unverifiedCount', 'risks'));
     }
 
     public function show(Order $order)
@@ -50,7 +52,10 @@ class OrderController extends Controller
         $order->load(['items', 'histories.user', 'zone', 'deliveryPerson', 'user']);
         $riders = User::where('role', 'delivery')->where('is_active', true)->orderBy('name')->get();
 
-        return view('admin.orders.show', compact('order', 'riders'));
+        $risk = app(RiskService::class)->assess($order);
+        $pastOrders = Order::where('phone', $order->phone)->where('id', '!=', $order->id)->latest('id')->take(5)->get();
+
+        return view('admin.orders.show', compact('order', 'riders', 'risk', 'pastOrders'));
     }
 
     public function invoice(Order $order)
@@ -65,10 +70,13 @@ class OrderController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(Order::STATUSES))],
             'note' => ['nullable', 'string', 'max:200'],
+            'cancel_reason' => ['nullable', 'required_if:status,cancelled', Rule::in(array_keys(Order::CANCEL_REASONS))],
+        ], [
+            'cancel_reason.required_if' => 'বাতিলের কারণ বাছুন।',
         ]);
 
         try {
-            $orders->changeStatus($order, $data['status'], $request->user(), $data['note'] ?? null);
+            $orders->changeStatus($order, $data['status'], $request->user(), $data['note'] ?? null, $data['cancel_reason'] ?? null);
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -100,28 +108,49 @@ class OrderController extends Controller
         return back()->with('success', 'ডেলিভারির দায়িত্ব সংরক্ষণ করা হয়েছে।');
     }
 
-    /** Mark a bKash / Nagad payment as verified. */
+    /** Record the outcome of a confirmation call. */
+    public function call(Request $request, Order $order)
+    {
+        $data = $request->validate([
+            'call_status' => ['required', Rule::in(array_keys(Order::CALL_STATUSES))],
+            'call_note' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $order->update([
+            'call_status' => $data['call_status'],
+            'call_note' => $data['call_note'] ?? null,
+            'called_at' => now(),
+            'call_attempts' => $order->call_attempts + 1,
+        ]);
+
+        return back()->with('success', 'ফোন কলের তথ্য সংরক্ষণ করা হয়েছে।');
+    }
+
+    /** Mark a bKash / Nagad payment, or the advance of a cash on delivery order, as verified. */
     public function payment(Request $request, Order $order)
     {
         $verified = DB::transaction(function () use ($request, $order) {
             $locked = Order::lockForUpdate()->findOrFail($order->id);
 
-            if ($locked->payment_method === 'cod' || $locked->payment_status === 'paid' || $locked->status === 'cancelled') {
+            $advance = $locked->advanceIsPending();
+            if (($locked->payment_method === 'cod' && ! $advance) || $locked->payment_status === 'paid' || $locked->status === 'cancelled') {
                 return false;
             }
 
-            $locked->update(['payment_status' => 'paid']);
+            $locked->update($advance ? ['advance_verified_at' => now()] : ['payment_status' => 'paid']);
             $locked->histories()->create([
                 'status' => $locked->status,
                 'user_id' => $request->user()->id,
-                'note' => $locked->payment_method_label.' পেমেন্ট যাচাই করা হয়েছে',
+                'note' => $advance
+                    ? 'অগ্রিম '.money($locked->advance_amount).' যাচাই করা হয়েছে'
+                    : $locked->payment_method_label.' পেমেন্ট যাচাই করা হয়েছে',
             ]);
 
             return true;
         });
 
         return $verified
-            ? back()->with('success', 'পেমেন্ট পরিশোধিত হিসেবে চিহ্নিত হয়েছে।')
+            ? back()->with('success', 'পেমেন্ট যাচাই করা হয়েছে।')
             : back()->with('error', 'এই অর্ডারের পেমেন্ট যাচাই করা যাবে না।');
     }
 }

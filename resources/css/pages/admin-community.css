@@ -1,0 +1,72 @@
+/* page styles: admin-community (reviews, messages, staff) */
+
+/* ---------- waiting-for-approval strip ---------- */
+.comm-alert { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border: 1px solid var(--color-sun-300); border-radius: 1.1rem; background: var(--color-sun-100); color: var(--color-sun-600); font-size: .875rem; font-weight: 600; transition: translate .2s ease; }
+.comm-alert:hover { translate: 0 -2px; }
+.comm-alert:focus-visible { outline: 3px solid var(--color-leaf-600); outline-offset: 2px; }
+
+/* ---------- rating breakdown ---------- */
+.comm-bars { display: grid; gap: .2rem; }
+.comm-bar { display: flex; align-items: center; gap: .75rem; padding: .3rem .6rem; border-radius: .8rem; font-size: .8rem; font-weight: 600; color: var(--color-leaf-900); transition: background .2s ease; }
+.comm-bar:hover { background: var(--color-leaf-50); }
+.comm-bar.is-active { background: var(--color-leaf-100); }
+.comm-bar:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: -3px; }
+.comm-bar-label { width: 2.25rem; flex-shrink: 0; }
+.comm-bar-track { height: .55rem; flex: 1; overflow: hidden; border-radius: 999px; background: var(--color-leaf-50); box-shadow: inset 0 0 0 1px var(--color-leaf-100); }
+.comm-bar-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-sun-300), var(--color-sun-400)); }
+.comm-bar-count { min-width: 2rem; flex-shrink: 0; text-align: right; }
+
+/* ---------- card grid ---------- */
+.comm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.comm-grid.is-wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); }
+.comm-grid.is-people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+
+.admin main .comm-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 0; transition: translate .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.admin main .comm-card:hover { translate: 0 -3px; border-color: var(--color-leaf-300); box-shadow: var(--shadow-lift); }
+/* waiting for staff: pending review, unread message */
+.admin main .comm-card.is-new { border-color: var(--color-sun-300); }
+.comm-card.is-new::before { content: ''; position: absolute; inset: 0 0 auto 0; height: .25rem; background: linear-gradient(90deg, var(--color-sun-400), var(--color-leaf-500)); }
+
+.comm-card-head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1rem .8rem; border-bottom: 1px solid var(--color-leaf-100); background: linear-gradient(120deg, var(--color-leaf-50), #fff); }
+.comm-card.is-new .comm-card-head { background: linear-gradient(120deg, var(--color-sun-100), #fff); }
+.comm-avatar { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: .95rem; background: linear-gradient(135deg, var(--color-leaf-100), var(--color-leaf-200)); color: var(--color-leaf-800); font-size: 1.1rem; font-weight: 700; line-height: 1; }
+.comm-card.is-new .comm-avatar { background: linear-gradient(135deg, var(--color-sun-300), var(--color-sun-400)); color: var(--color-leaf-900); }
+
+.comm-card-body { display: flex; flex: 1; flex-direction: column; gap: .6rem; min-width: 0; padding: .85rem 1rem; }
+.comm-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 1rem 1rem; }
+
+/* ---------- review and message content ---------- */
+.comm-product { display: inline-flex; align-self: flex-start; align-items: center; gap: .4rem; max-width: 100%; padding: .3rem .7rem; border-radius: .75rem; background: var(--color-leaf-50); font-size: .8rem; font-weight: 600; color: var(--color-leaf-800); }
+.comm-product:hover { background: var(--color-leaf-100); }
+.comm-product:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+.comm-stars { font-size: 1.15rem; line-height: 1.2; color: var(--color-sun-400); }
+.comm-stars > span { color: color-mix(in srgb, var(--color-ink) 15%, transparent); }
+.comm-bubble { padding: .75rem 1rem; border-radius: .4rem 1.1rem 1.1rem 1.1rem; background: #f2f7f2; font-size: .875rem; line-height: 1.7; overflow-wrap: anywhere; }
+.comm-card.is-new .comm-bubble { background: #fffaf0; }
+
+.comm-contacts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; }
+.comm-contact { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; min-height: 2.25rem; padding: .35rem .8rem; border: 1px solid var(--color-leaf-200); border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--color-leaf-800); transition: background .2s ease, border-color .2s ease; }
+.comm-contact:hover { border-color: var(--color-leaf-500); background: var(--color-leaf-50); }
+.comm-contact:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+
+/* ---------- staff ---------- */
+.comm-role-owner { --comm-role: var(--color-sun-400); }
+.comm-role-manager { --comm-role: var(--color-leaf-500); }
+.comm-role-stock { --comm-role: #0ea5e9; }
+.comm-role-delivery { --comm-role: var(--color-clay-500); }
+.admin main .comm-member { border-top: 4px solid var(--comm-role, var(--color-leaf-300)); }
+.comm-member.is-off .comm-avatar { background: #eef1ee; color: #5b6b60; }
+.admin main .comm-member.is-off { border-style: dashed; border-top-style: solid; }
+
+.comm-info { display: grid; gap: .45rem; font-size: .85rem; }
+.comm-info > li { display: flex; align-items: flex-start; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.comm-info > li > svg { margin-top: .2rem; color: var(--color-leaf-500); }
+.comm-info > li > * { min-width: 0; }
+.comm-info a:hover { color: var(--color-leaf-600); text-decoration: underline; }
+
+.comm-hero-avatar { display: grid; place-items: center; width: 4rem; height: 4rem; flex-shrink: 0; border-radius: 1.25rem; background: linear-gradient(135deg, var(--color-sun-300), var(--color-sun-400)); color: var(--color-leaf-900); font-size: 1.6rem; font-weight: 700; }
+
+.comm-roles { display: grid; gap: .5rem; }
+.comm-roles > div { padding: .6rem .85rem; border: 1px solid var(--color-leaf-100); border-left: 4px solid var(--comm-role); border-radius: .9rem; }
+.comm-roles dt { font-size: .85rem; font-weight: 700; color: var(--color-leaf-900); }
+.comm-roles dd { font-size: .75rem; line-height: 1.7; color: color-mix(in srgb, var(--color-ink) 60%, transparent); }

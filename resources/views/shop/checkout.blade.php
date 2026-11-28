@@ -6,6 +6,17 @@
         $selectedZone = (int) old('delivery_zone_id', $zones->first()?->id);
         $method = old('payment_method', 'cod');
         $method = isset($methods[$method]) ? $method : 'cod';
+
+        // advance for cash on delivery: see RiskService::advanceAmount (the zone fee applies even when delivery is free)
+        $wallets = array_diff_key($methods, ['cod' => 1]);
+        $zoneFees = $zones->mapWithKeys(fn ($zone) => [$zone->id => app(\App\Services\RiskService::class)->advanceAmount((float) $zone->fee, PHP_INT_MAX)]);
+        $total = $subtotal - $discount + ($fees[$selectedZone] ?? 0);
+        $askedAdvance = session('advance_required') !== null ? (float) session('advance_required') : null;
+        $advanceForced = $askedAdvance !== null || session()->hasOldInput('advance_method') || session()->hasOldInput('advance_transaction_id');
+        $advanceAmount = $askedAdvance ?? min($zoneFees[$selectedZone] ?? 0, $total);
+        $showAdvance = $method === 'cod' && $wallets && $advanceAmount > 0
+            && ($advanceForced || ($advanceThreshold > 0 && $total > $advanceThreshold));
+        $advanceMethod = old('advance_method', count($wallets) === 1 ? array_key_first($wallets) : null);
     @endphp
     <x-shop-header title="চেকআউট" eyebrow="শেষ ধাপ" :current="2" />
     <div class="container-page pb-8 pt-6"
@@ -19,13 +30,35 @@
                  return '৳ ' + text.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
              },
              get fee() { return Number(this.fees[this.zone] ?? 0); },
+             get total() { return this.base + this.fee; },
+             canAdvance: @js((bool) $wallets),
+             zoneFees: @js($zoneFees),
+             threshold: @js((float) $advanceThreshold),
+             forced: @js($advanceForced),
+             asked: @js($askedAdvance),
+             askedZone: @js($selectedZone),
+             get advanceAmount() {
+                 if (this.asked !== null && this.zone === this.askedZone) return this.asked;
+                 return Math.min(Number(this.zoneFees[this.zone] ?? 0), this.total);
+             },
+             get advance() {
+                 return this.method === 'cod' && this.canAdvance && this.advanceAmount > 0
+                     && (this.forced || (this.threshold > 0 && this.total > this.threshold));
+             },
+             get rest() { return Math.round((this.total - this.advanceAmount) * 100) / 100; },
          }">
         @guest
             <p class="rounded-2xl border border-leaf-200 bg-white px-5 py-3 text-center text-sm text-ink/70 shadow-soft">অ্যাকাউন্ট ছাড়াই অর্ডার করতে পারবেন। অর্ডারের ইতিহাস রাখতে চাইলে <a href="{{ route('login') }}" class="font-semibold text-leaf-600 underline">লগইন করুন</a>।</p>
         @endguest
 
         @if ($errors->any())
-            <div class="mt-4 rounded-2xl bg-clay-100 px-5 py-3 text-sm font-semibold text-clay-600" role="alert">ফর্মের চিহ্নিত তথ্যগুলো ঠিক করুন।</div>
+            <div class="mt-4 rounded-2xl bg-clay-100 px-5 py-3 text-sm font-semibold text-clay-600" role="alert">
+                ফর্মের চিহ্নিত তথ্যগুলো ঠিক করুন।
+                {{-- the advance box is far down the page on a phone --}}
+                @if ($showAdvance && $errors->hasAny(['advance_method', 'advance_transaction_id']))
+                    <a href="#advance-box" class="ml-1 underline">অগ্রিম পেমেন্টের ঘরে যান</a>
+                @endif
+            </div>
         @endif
 
         <form method="POST" action="{{ route('checkout.store') }}" class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_24rem]"
@@ -92,6 +125,87 @@
                             @error('transaction_id')<p class="error">{{ $message }}</p>@enderror
                         </div>
                     </div>
+
+                    {{-- cash on delivery with a part payment first; its fields are disabled (not sent) while hidden --}}
+                    @if ($wallets)
+                        <div id="advance-box" x-show="advance" x-transition.opacity.duration.300ms @if(! $showAdvance) x-cloak @endif class="shop-advance">
+                            <div class="shop-advance-head hero-forest">
+                                <span class="shop-advance-seal" aria-hidden="true"><x-icon name="shield" class="size-6" /></span>
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="font-display text-lg leading-snug">অগ্রিম পেমেন্ট</h3>
+                                    <p class="text-xs leading-relaxed text-white/75">অর্ডারটি নিশ্চিত করতে অল্প কিছু টাকা আগে পাঠাতে হবে</p>
+                                </div>
+                            </div>
+
+                            <div class="shop-advance-body">
+                                <dl class="shop-advance-split">
+                                    <div class="is-now">
+                                        <dt>এখন পাঠাবেন</dt>
+                                        <dd x-text="taka(advanceAmount)">{{ money($advanceAmount) }}</dd>
+                                    </div>
+                                    <span class="shop-advance-plus" aria-hidden="true"><x-icon name="plus" class="size-3.5" /></span>
+                                    <div>
+                                        <dt>পণ্য হাতে পেয়ে</dt>
+                                        <dd x-text="taka(rest)">{{ money($total - $advanceAmount) }}</dd>
+                                    </div>
+                                </dl>
+
+                                <div class="shop-advance-step">
+                                    <span class="shop-advance-no" aria-hidden="true">১</span>
+                                    <div class="min-w-0">
+                                        <p class="shop-advance-title">এই নম্বরে <strong x-text="taka(advanceAmount)">{{ money($advanceAmount) }}</strong> পাঠান</p>
+                                        <ul class="mt-2 space-y-2">
+                                            @foreach ($wallets as $key => $label)
+                                                <li class="shop-advance-number is-{{ $key }}" x-data="{ copied: false }">
+                                                    <span class="shop-wallet-mark" aria-hidden="true">{{ mb_substr($label, 0, 1) }}</span>
+                                                    <span class="min-w-0 flex-1">
+                                                        <span class="block text-xs text-ink/55">{{ $label }} নম্বর</span>
+                                                        <strong class="block select-all break-all text-lg leading-tight text-leaf-900">{{ setting($key.'_number') }}</strong>
+                                                    </span>
+                                                    <button type="button" class="shop-copy" :class="copied && 'is-done'" x-show="!! navigator.clipboard" aria-label="{{ $label }} নম্বর কপি করুন"
+                                                            @click="navigator.clipboard.writeText(@js(preg_replace('/[\s\-]+/', '', setting($key.'_number')))).then(() => { copied = true; setTimeout(() => copied = false, 1800) }).catch(() => {})">
+                                                        <span x-text="copied ? 'কপি হয়েছে' : 'কপি'" aria-live="polite">কপি</span>
+                                                    </button>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <fieldset class="shop-advance-step">
+                                    <legend class="sr-only">কোন মাধ্যমে পাঠিয়েছেন?</legend>
+                                    <span class="shop-advance-no" aria-hidden="true">২</span>
+                                    <div class="min-w-0">
+                                        <p class="shop-advance-title" aria-hidden="true">কোন মাধ্যমে পাঠিয়েছেন? <span class="text-clay-500">*</span></p>
+                                        <div class="mt-2 grid grid-cols-2 gap-2">
+                                            @foreach ($wallets as $key => $label)
+                                                <label class="shop-wallet is-{{ $key }}">
+                                                    <input type="radio" name="advance_method" value="{{ $key }}" class="sr-only" @checked($advanceMethod === $key)
+                                                           :required="advance" :disabled="!advance" @disabled(! $showAdvance)>
+                                                    <span class="shop-wallet-mark" aria-hidden="true">{{ mb_substr($label, 0, 1) }}</span>
+                                                    <span class="min-w-0 flex-1 text-sm font-semibold">{{ $label }}</span>
+                                                    <span class="shop-wallet-tick" aria-hidden="true"><x-icon name="check" class="size-3" /></span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                        @error('advance_method')<p class="error" role="alert">{{ $message }}</p>@enderror
+                                    </div>
+                                </fieldset>
+
+                                <div class="shop-advance-step">
+                                    <span class="shop-advance-no" aria-hidden="true">৩</span>
+                                    <div class="min-w-0">
+                                        <label for="advance_transaction_id" class="shop-advance-title block">অগ্রিমের ট্রানজ্যাকশন আইডি <span class="text-clay-500">*</span></label>
+                                        <input id="advance_transaction_id" name="advance_transaction_id" value="{{ old('advance_transaction_id') }}" maxlength="60" class="input shop-trx mt-2" autocomplete="off"
+                                               placeholder="যেমন: 9AB3C7D2EF" autocapitalize="characters" spellcheck="false" aria-describedby="advance-trx-hint"
+                                               :required="advance" :disabled="!advance" @disabled(! $showAdvance)>
+                                        @error('advance_transaction_id')<p class="error" role="alert">{{ $message }}</p>@enderror
+                                        <p id="advance-trx-hint" class="mt-1.5 flex gap-1.5 text-xs leading-relaxed text-ink/55"><x-icon name="message" class="mt-0.5 size-3.5 shrink-0" /> টাকা পাঠানোর পর যে মেসেজ আসে, সেখানে TrxID লেখা থাকে।</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                 </section>
 
                 <section class="card card-body">

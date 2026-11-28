@@ -1,0 +1,70 @@
+/* page styles: admin-marketing (coupons, delivery zones, banners) */
+
+/* ---------- list header and notices ---------- */
+.mkt-listhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; font-size: .875rem; color: color-mix(in srgb, var(--color-ink) 60%, transparent); }
+.mkt-reset { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .75rem; border-radius: 999px; background: var(--color-sun-100); color: var(--color-sun-600); font-size: .75rem; font-weight: 700; }
+.mkt-reset:hover { background: var(--color-sun-300); color: var(--color-leaf-900); }
+.mkt-reset:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 2px; }
+.mkt-warning { display: flex; gap: .6rem; margin-bottom: 1rem; padding: .75rem 1rem; border: 1px solid var(--color-sun-300); border-radius: 1rem; background: var(--color-sun-100); color: var(--color-leaf-900); font-size: .85rem; font-weight: 600; }
+.mkt-warning > svg { flex-shrink: 0; margin-top: .2rem; }
+
+/* ---------- cards ---------- */
+.mkt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.mkt-grid-wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.admin main .mkt-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 0; transition: translate .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.admin main .mkt-card:hover { translate: 0 -4px; border-color: var(--color-leaf-300); box-shadow: var(--shadow-lift); }
+.mkt-body { display: flex; flex: 1; flex-direction: column; gap: .5rem; min-width: 0; padding: .9rem 1rem .4rem; }
+.mkt-actions { display: flex; gap: .4rem; padding: .7rem 1rem 1rem; }
+.mkt-actions > form { display: flex; }
+
+.mkt-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: auto; }
+.mkt-facts > div { min-width: 0; padding: .45rem .7rem; border: 1px solid var(--color-leaf-100); border-radius: .8rem; overflow-wrap: anywhere; }
+.mkt-facts > .mkt-wide { grid-column: 1 / -1; }
+.mkt-facts dt { font-size: .7rem; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+.mkt-facts dd { font-size: .9rem; font-weight: 700; color: var(--color-leaf-900); }
+.mkt-facts dd.mkt-big { font-size: 1.25rem; line-height: 1.6; }
+.mkt-bar { margin-top: .3rem; }
+.mkt-note { font-size: .72rem; color: color-mix(in srgb, var(--color-ink) 55%, transparent); }
+
+/* ---------- coupon voucher ---------- */
+.mkt-stub { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem; padding: 1rem 1.15rem 1.15rem; border-bottom: 2px dashed var(--color-sun-400); background: linear-gradient(120deg, var(--color-sun-100), #fffaf0 55%, var(--color-leaf-50)); }
+.mkt-off { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1.4; color: var(--color-leaf-900); overflow-wrap: anywhere; }
+.mkt-off > span:not(.mkt-off-value) { font-size: .95rem; color: var(--color-sun-600); }
+.mkt-stub-note { font-size: .75rem; color: color-mix(in srgb, var(--color-ink) 58%, transparent); }
+/* a coupon nobody can use right now is greyed out */
+.mkt-coupon:has(.mkt-state-off, .mkt-state-ended) .mkt-stub { border-bottom-color: var(--color-sage); background: #f1f3f1; }
+.mkt-coupon:has(.mkt-state-off, .mkt-state-ended) .mkt-off,
+.mkt-coupon:has(.mkt-state-off, .mkt-state-ended) .mkt-off > span { color: #5b6b60; }
+
+/* ---------- delivery zones ---------- */
+.mkt-zone-head { display: flex; align-items: center; gap: .75rem; padding: .9rem 1rem; border-bottom: 1px solid var(--color-leaf-100); background: linear-gradient(120deg, var(--color-leaf-50), #fff); }
+.mkt-pin { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: .9rem; background: linear-gradient(135deg, var(--color-sun-300), var(--color-sun-400)); color: var(--color-leaf-900); }
+.mkt-card.is-off .mkt-zone-head { background: #f1f3f1; }
+.mkt-card.is-off .mkt-pin { background: var(--color-sage); }
+
+/* ---------- banners ---------- */
+.mkt-art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 8; overflow: hidden; }
+.mkt-art img { width: 100%; height: 100%; object-fit: cover; transition: scale .5s ease; }
+.mkt-card:hover .mkt-art img { scale: 1.05; }
+.mkt-card.is-off .mkt-art { filter: grayscale(.85); opacity: .7; }
+.mkt-order { position: absolute; top: .6rem; right: .6rem; padding: .15rem .6rem; border-radius: 999px; background: #ffffffe6; font-size: .72rem; font-weight: 700; color: var(--color-leaf-900); }
+.mkt-art-state { position: absolute; top: .6rem; left: .6rem; box-shadow: 0 4px 10px -4px #0006; }
+.mkt-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .8rem; line-height: 1.6; color: color-mix(in srgb, var(--color-ink) 62%, transparent); overflow-wrap: anywhere; }
+.mkt-link { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: auto; padding: .5rem .75rem; border-radius: .9rem; background: var(--color-leaf-50); font-size: .75rem; color: var(--color-leaf-800); }
+.mkt-link > p { min-width: 8rem; }
+
+/* ---------- forms ---------- */
+.mkt-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.mkt-layout > * { min-width: 0; }
+@media (min-width: 1280px) {
+    .mkt-layout { grid-template-columns: minmax(0, 1fr) 20rem; }
+    .mkt-aside { position: sticky; top: 5.5rem; }
+}
+.mkt-head { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.mkt-head-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: .9rem; background: linear-gradient(135deg, var(--color-leaf-100), var(--color-sun-100)); color: var(--color-leaf-700); }
+.mkt-hero-icon { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; flex-shrink: 0; border: 3px solid #ffffff40; border-radius: 1.25rem; background: #ffffff26; }
+@media (max-width: 359px) { .mkt-hero-icon { display: none; } }
+
+.mkt-preview-coupon { overflow: hidden; border: 1px solid var(--color-sun-300); border-radius: 1.25rem; }
+.mkt-preview-coupon .mkt-stub { justify-content: center; text-align: center; }
+.mkt-preview-zone { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1.25rem .75rem; border: 2px solid var(--color-leaf-600); border-radius: 1.25rem; background: var(--color-leaf-50); text-align: center; }

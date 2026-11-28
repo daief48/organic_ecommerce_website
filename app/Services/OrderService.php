@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Mail\OrderStatusMail;
+use App\Exceptions\AdvanceRequired;
+use App\Models\BlockedPhone;
 use App\Models\Coupon;
 use App\Models\DeliveryZone;
 use App\Models\Order;
@@ -64,6 +66,8 @@ class OrderService
 
             $deliveryFee = $this->cart->deliveryFee((float) $zone->fee);
             $method = $data['payment_method'];
+            $total = $subtotal - $discount + $deliveryFee;
+            $fraud = $this->checkFraudRules($data, $method, $total, (float) $zone->fee, $user);
 
             $order = Order::create([
                 'order_number' => Str::random(20),
@@ -76,11 +80,14 @@ class OrderService
                 'subtotal' => $subtotal,
                 'discount' => $discount,
                 'delivery_fee' => $deliveryFee,
-                'total' => $subtotal - $discount + $deliveryFee,
+                'total' => $total,
+                'ip_address' => $data['ip_address'] ?? null,
+                'advance_amount' => $fraud['advance'],
+                'advance_method' => $fraud['advance'] > 0 ? $data['advance_method'] : null,
                 'coupon_code' => $coupon?->code,
                 'payment_method' => $method,
                 'payment_status' => $method === 'cod' ? 'unpaid' : 'pending_verification',
-                'transaction_id' => $method === 'cod' ? null : ($data['transaction_id'] ?? null),
+                'transaction_id' => $fraud['trx'],
                 'status' => 'pending',
                 'note' => $data['note'] ?? null,
             ]);
@@ -105,7 +112,7 @@ class OrderService
             $order->histories()->create(['status' => 'pending', 'user_id' => $user?->id]);
 
             return $order;
-        });
+        }, 3); // retried if two checkouts deadlock
 
         $this->cart->clear();
         $this->notify($order);
@@ -113,14 +120,71 @@ class OrderService
         return $order;
     }
 
-    /** @throws DomainException when the transition is not allowed */
-    public function changeStatus(Order $order, string $status, ?User $user = null, ?string $note = null): Order
+    /**
+     * Pending order limit, blocked numbers, advance requirement and reused transaction ids.
+     *
+     * @return array{advance: float, trx: ?string}
+     */
+    private function checkFraudRules(array $data, string $method, float $total, float $zoneFee, ?User $user): array
     {
-        DB::transaction(function () use ($order, $status, $user, $note) {
+        $risk = app(RiskService::class);
+
+        if (Order::where('phone', $data['phone'])->where('status', 'pending')->lockForUpdate()->count() >= $risk->maxPendingOrders()) {
+            throw new DomainException('এই নম্বরে আগের কয়েকটি অর্ডার এখনো অপেক্ষমাণ আছে। সেগুলো নিশ্চিত হওয়ার পর নতুন অর্ডার করুন, অথবা আমাদের সাথে যোগাযোগ করুন।');
+        }
+
+        $advance = 0.0;
+        $trx = $method === 'cod' ? null : ($data['transaction_id'] ?? null);
+
+        if ($method === 'cod') {
+            $canPayOnline = filled(setting('bkash_number')) || filled(setting('nagad_number'));
+
+            if (BlockedPhone::has($data['phone'])) {
+                throw new DomainException($canPayOnline
+                    ? 'এই অর্ডারে ক্যাশ অন ডেলিভারি দেওয়া যাচ্ছে না। বিকাশ বা নগদে পেমেন্ট করুন, অথবা আমাদের সাথে যোগাযোগ করুন।'
+                    : 'এই অর্ডারটি অনলাইনে নেওয়া যাচ্ছে না। অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।');
+            }
+
+            // without a receiving number there is no way to pay, so the rule can not apply
+            $amount = $risk->advanceAmount($zoneFee, $total);
+            if ($canPayOnline && $amount > 0) {
+                $sent = ($data['advance_transaction_id'] ?? null) && ! empty($data['advance_method']);
+
+                // money the customer says they sent is always recorded, even if the rule stopped applying meanwhile
+                if ($sent) {
+                    $trx = $data['advance_transaction_id'];
+                    $advance = $amount;
+                } elseif ($risk->needsAdvance($data['phone'], $total, $user?->id)) {
+                    throw new AdvanceRequired($amount);
+                }
+            }
+        }
+
+        if ($trx !== null) {
+            $trx = strtoupper(trim($trx));
+            if (Order::where('transaction_id', $trx)->lockForUpdate()->exists()) {
+                throw new DomainException('এই ট্রানজ্যাকশন আইডি দিয়ে আগেই একটি অর্ডার হয়েছে। সঠিক আইডি দিন, অথবা আমাদের সাথে যোগাযোগ করুন।');
+            }
+        }
+
+        return ['advance' => $advance, 'trx' => $trx];
+    }
+
+    /** @throws DomainException when the transition is not allowed */
+    public function changeStatus(Order $order, string $status, ?User $user = null, ?string $note = null, ?string $cancelReason = null): Order
+    {
+        DB::transaction(function () use ($order, $status, $user, $note, $cancelReason) {
             $locked = Order::lockForUpdate()->findOrFail($order->id);
 
             if (! in_array($status, $locked->nextStatuses(), true)) {
                 throw new DomainException('এই অবস্থায় পরিবর্তন করা সম্ভব নয়।');
+            }
+
+            if ($status === 'confirmed' && $locked->advanceIsPending()) {
+                throw new DomainException('অগ্রিম পেমেন্ট যাচাই না করে অর্ডার নিশ্চিত করা যাবে না।');
+            }
+            if ($status === 'confirmed' && $locked->payment_status === 'pending_verification') {
+                throw new DomainException('বিকাশ/নগদ পেমেন্ট যাচাই না করে অর্ডার নিশ্চিত করা যাবে না।');
             }
 
             $changes = ['status' => $status];
@@ -133,6 +197,7 @@ class OrderService
             }
 
             if ($status === 'cancelled') {
+                $changes['cancel_reason'] = $cancelReason ?? 'other';
                 foreach ($locked->items()->with(['variant', 'product'])->get() as $item) {
                     if ($item->variant) {
                         $this->stock->change($item->variant, $item->quantity, 'cancel', $user, 'বাতিল '.$locked->order_number);

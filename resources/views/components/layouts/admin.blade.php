@@ -15,6 +15,7 @@
         'বিক্রয়' => [
             ['admin.orders.index', 'admin.orders.*', 'অর্ডার ব্যবস্থাপনা', 'bag', ['owner', 'manager'], $pendingCount],
             ['admin.customers.index', 'admin.customers.*', 'গ্রাহক তালিকা', 'users', ['owner', 'manager'], 0],
+            ['admin.blocked.index', 'admin.blocked.*', 'ব্লক করা নম্বর', 'lock', ['owner', 'manager'], 0],
             ['admin.coupons.index', 'admin.coupons.*', 'কুপন ও ছাড়', 'tag', ['owner', 'manager'], 0],
             ['admin.zones.index', 'admin.zones.*', 'ডেলিভারি এলাকা', 'truck', ['owner', 'manager'], 0],
         ],

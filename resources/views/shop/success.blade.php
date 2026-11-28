@@ -46,6 +46,7 @@
                     <div class="min-w-0 break-words rounded-2xl bg-sun-100/50 p-4">
                         <p class="flex items-center gap-2 font-semibold text-leaf-900"><x-icon name="shield" class="size-4 text-sun-600" /> পেমেন্ট</p>
                         <p class="mt-2">{{ $order->payment_method_label }}</p>
+                        @if ($order->advance_amount > 0)<p>অগ্রিম পাঠানোর মাধ্যম: {{ \App\Models\Order::PAYMENT_METHODS[$order->advance_method] ?? $order->advance_method }}</p>@endif
                         @if ($order->transaction_id)<p>ট্রানজ্যাকশন আইডি: {{ $order->transaction_id }}</p>@endif
                         @if ($order->zone)<p class="mt-1 text-ink/60">{{ $order->zone->name }}</p>@endif
                     </div>

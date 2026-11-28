@@ -41,7 +41,7 @@ class ZoneController extends Controller
 
     public function edit(DeliveryZone $zone)
     {
-        return view('admin.zones.form', compact('zone'));
+        return view('admin.zones.form', ['zone' => $zone->loadCount('orders')]);
     }
 
     public function update(Request $request, DeliveryZone $zone)

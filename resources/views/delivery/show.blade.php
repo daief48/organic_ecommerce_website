@@ -26,8 +26,14 @@
             <div class="dot-grid pointer-events-none absolute inset-0"></div>
             <div class="relative">
                 <p class="text-sm font-semibold text-leaf-100/80">গ্রাহকের কাছ থেকে আদায় করুন</p>
-                <p class="mt-1 font-display text-4xl leading-snug text-sun-300 sm:text-5xl sm:leading-snug">{{ money($order->payment_status === 'paid' || $order->status === 'cancelled' ? 0 : $order->total) }}</p>
+                <p class="mt-1 font-display text-4xl leading-snug text-sun-300 sm:text-5xl sm:leading-snug">{{ money($order->amount_due) }}</p>
                 <p class="mt-1 text-sm">{{ $order->payment_method_label }} · {{ $order->payment_status_label }}</p>
+                @if ($order->advance_amount > 0)
+                    <p class="mt-2 text-sm">সর্বমোট {{ money($order->total) }} · অগ্রিম {{ money($order->advance_amount) }} ({{ $order->advance_verified_at ? 'যাচাই হয়েছে' : 'যাচাই বাকি' }})</p>
+                    @if ($order->advanceIsPending() && ! $closed)
+                        <p class="mt-3 rounded-2xl bg-sun-100 px-4 py-3 text-sm font-semibold text-leaf-900">অগ্রিম পেমেন্ট যাচাই বাকি। টাকা নেওয়ার আগে অফিসে ফোন করে নিশ্চিত হোন।</p>
+                    @endif
+                @endif
                 @if ($order->payment_status === 'pending_verification')
                     <p class="mt-3 rounded-2xl bg-sun-100 px-4 py-3 text-sm font-semibold text-leaf-900">অনলাইন পেমেন্ট যাচাই বাকি। টাকা নেওয়ার আগে অফিসে ফোন করে নিশ্চিত হোন।</p>
                 @endif

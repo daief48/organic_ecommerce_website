@@ -21,19 +21,53 @@
         <div class="dot-grid pointer-events-none absolute inset-0"></div>
         <x-leaves :count="6" />
         <x-bee class="sway pointer-events-none absolute right-6 top-5 hidden size-16 lg:block" />
-        <div class="relative flex flex-wrap items-end justify-between gap-6">
+        <div class="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-end">
             <div class="min-w-0">
-                <p class="text-sm font-semibold text-sage">{{ $greeting }}, {{ $user->name }}</p>
-                <p class="mt-3 text-sm text-leaf-100/70">আজকের বিক্রি</p>
-                <p class="font-display text-4xl font-bold sm:text-5xl"><span class="text-shimmer">{{ money($todaySales) }}</span></p>
-                <p class="mt-1 text-sm text-leaf-100/70">গতকাল {{ money($yesterdaySales) }} · আজ নতুন অর্ডার {{ bn($todayOrders) }}টি</p>
+                <p class="text-sm font-semibold text-sage">{{ $greeting }}, {{ $user->name }} · {{ bn_date(now()) }}</p>
+                <p class="mt-4 text-sm text-leaf-100/70">আজকের বিক্রি</p>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <p class="font-display text-4xl font-bold sm:text-6xl"><span class="text-shimmer">{{ money($todaySales) }}</span></p>
+                    @if ($yesterdaySales > 0)
+                        @php $change = (int) round(($todaySales - $yesterdaySales) / $yesterdaySales * 100); @endphp
+                        <span class="dash-trend {{ $change > 0 ? 'is-up' : ($change < 0 ? 'is-down' : '') }}">
+                            <span aria-hidden="true">{{ $change > 0 ? '▲' : ($change < 0 ? '▼' : '=') }}</span>
+                            গতকালের চেয়ে {{ bn(abs($change)) }}% {{ $change < 0 ? 'কম' : ($change > 0 ? 'বেশি' : 'পার্থক্য') }}
+                        </span>
+                    @endif
+                </div>
+                <div class="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                    <a href="{{ route('admin.products.create') }}" class="btn btn-accent"><x-icon name="plus" class="size-4" /> নতুন পণ্য</a>
+                    <a href="{{ route('admin.orders.index') }}" class="btn glass text-white hover:bg-white/20"><x-icon name="bag" class="size-4" /> অর্ডার</a>
+                    <a href="{{ route('admin.stock.index') }}" class="btn glass text-white hover:bg-white/20"><x-icon name="box" class="size-4" /> স্টক</a>
+                    @if ($user->hasRole('owner'))<a href="{{ route('admin.reports.index') }}" class="btn glass text-white hover:bg-white/20"><x-icon name="chart" class="size-4" /> রিপোর্ট</a>@endif
+                </div>
             </div>
-            <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-                <a href="{{ route('admin.products.create') }}" class="btn btn-accent"><x-icon name="plus" class="size-4" /> নতুন পণ্য</a>
-                <a href="{{ route('admin.orders.index') }}" class="btn glass text-white hover:bg-white/20"><x-icon name="bag" class="size-4" /> অর্ডার</a>
-                <a href="{{ route('admin.stock.index') }}" class="btn glass text-white hover:bg-white/20"><x-icon name="box" class="size-4" /> স্টক</a>
-                @if ($user->hasRole('owner'))<a href="{{ route('admin.reports.index') }}" class="btn glass text-white hover:bg-white/20"><x-icon name="chart" class="size-4" /> রিপোর্ট</a>@endif
-            </div>
+            <dl class="dash-today">
+                <div><dt>গতকালের বিক্রি</dt><dd>{{ money($yesterdaySales) }}</dd></div>
+                <div><dt>আজ নতুন অর্ডার</dt><dd>{{ bn($todayOrders) }}টি</dd></div>
+                <div><dt>১৪ দিনের বিক্রি</dt><dd>{{ money($chart->sum('amount')) }}</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    {{-- Things waiting for staff --}}
+    <section class="card card-body mt-5">
+        <h2 class="admin-heading">এখন যা করতে হবে</h2>
+        <div class="dash-tasks mt-4">
+            @foreach ([
+                ['অর্ডার নিশ্চিত করা বাকি', $pendingOrders, 'bag', route('admin.orders.index', ['status' => 'pending'])],
+                ['পেমেন্ট যাচাই বাকি', $unverifiedPayments, 'shield', route('admin.orders.index')],
+                ['ডেলিভারিতে পাঠানো বাকি', (int) ($statusCounts['packing'] ?? 0), 'truck', route('admin.orders.index', ['status' => 'packing'])],
+                ['কম স্টকের পণ্য', $lowStock, 'box', route('admin.stock.index', ['level' => 'low'])],
+                ['নতুন বার্তা', $unreadMessages, 'message', route('admin.messages.index', ['filter' => 'unread'])],
+                ['মতামত অনুমোদন বাকি', $pendingReviews, 'star', route('admin.reviews.index', ['status' => 'pending'])],
+            ] as [$label, $count, $icon, $link])
+                <a href="{{ $link }}" class="dash-task {{ $count ? 'is-due' : 'is-clear' }}">
+                    <span class="dash-task-icon" aria-hidden="true"><x-icon :name="$count ? $icon : 'check'" class="size-4.5" /></span>
+                    <span class="dash-task-count">{{ bn($count) }}</span>
+                    <span class="dash-task-label">{{ $label }}</span>
+                </a>
+            @endforeach
         </div>
     </section>
 
@@ -48,41 +82,26 @@
             <div class="card kpi group relative overflow-hidden p-4 sm:p-5 {{ $link ? 'hover:-translate-y-1 hover:shadow-lift' : '' }}">
                 @if ($link)<a href="{{ $link }}" class="absolute inset-0 z-10 rounded-3xl" aria-label="{{ $label }}"></a>@endif
                 <span class="kpi-glow bg-gradient-to-br {{ $tone }}" aria-hidden="true"></span>
-                <span class="grid size-11 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-soft transition duration-300 group-hover:-rotate-6 group-hover:scale-110 {{ $tone }}"><x-icon :name="$icon" class="size-5" /></span>
-                <p class="mt-3 text-sm font-semibold text-ink/55">{{ $label }}</p>
-                <p class="mt-0.5 break-words text-2xl font-bold text-leaf-900 sm:text-3xl">{{ $value }}</p>
+                <div class="flex items-center gap-3">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-soft transition duration-300 group-hover:-rotate-6 group-hover:scale-110 {{ $tone }}"><x-icon :name="$icon" class="size-5" /></span>
+                    <p class="min-w-0 text-sm font-semibold leading-snug text-ink/55">{{ $label }}</p>
+                </div>
+                <p class="mt-3 break-words text-2xl font-bold text-leaf-900 sm:text-3xl">{{ $value }}</p>
                 <p class="mt-1 text-xs text-ink/45">{{ $hint }}</p>
             </div>
         @endforeach
     </div>
     <p class="mt-2 text-xs text-ink/50">বিক্রি বলতে শুধু সম্পন্ন অর্ডার (সম্পন্ন হওয়ার তারিখ অনুযায়ী, ডেলিভারি চার্জসহ) ধরা হয়েছে।</p>
 
-    @if ($unverifiedPayments || $unreadMessages)
-        <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            @if ($unverifiedPayments)
-                <a href="{{ route('admin.orders.index') }}" class="flex items-center gap-3 rounded-2xl border border-sun-300/60 bg-sun-100 px-4 py-3 text-sm font-semibold text-sun-600 transition hover:-translate-y-0.5">
-                    <x-icon name="shield" /> <span class="flex-1">{{ bn($unverifiedPayments) }}টি পেমেন্ট যাচাই বাকি</span> <x-icon name="arrow" class="size-4" />
-                </a>
-            @endif
-            @if ($unreadMessages)
-                <a href="{{ route('admin.messages.index', ['filter' => 'unread']) }}" class="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 transition hover:-translate-y-0.5">
-                    <x-icon name="message" /> <span class="flex-1">{{ bn($unreadMessages) }}টি নতুন বার্তা</span> <x-icon name="arrow" class="size-4" />
-                </a>
-            @endif
-        </div>
-    @endif
-
     {{-- Where orders stand --}}
     <section class="card card-body mt-6">
         <h2 class="admin-heading">অর্ডারের অবস্থা</h2>
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div class="dash-flow mt-4">
             @foreach ($pipeline as $status => [$icon, $tone])
-                <a href="{{ route('admin.orders.index', ['status' => $status]) }}" class="group flex items-center gap-3 rounded-2xl border border-leaf-100 p-3 transition hover:-translate-y-0.5 hover:border-leaf-300 hover:shadow-soft">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl {{ $tone }}"><x-icon :name="$icon" class="size-4.5" /></span>
-                    <span class="min-w-0 leading-tight">
-                        <span class="block text-xl font-bold text-leaf-900">{{ bn($statusCounts[$status] ?? 0) }}</span>
-                        <span class="block text-xs text-ink/55">{{ \App\Models\Order::STATUSES[$status] }}</span>
-                    </span>
+                <a href="{{ route('admin.orders.index', ['status' => $status]) }}" class="dash-stage {{ $status === 'cancelled' ? 'is-cancelled' : '' }}">
+                    <span class="grid size-10 place-items-center rounded-xl {{ $tone }}"><x-icon :name="$icon" class="size-4.5" /></span>
+                    <span class="text-2xl font-bold leading-tight text-leaf-900">{{ bn($statusCounts[$status] ?? 0) }}</span>
+                    <span class="text-xs leading-snug text-ink/60">{{ \App\Models\Order::STATUSES[$status] }}</span>
                 </a>
             @endforeach
         </div>
@@ -102,7 +121,7 @@
                 <div class="relative flex h-full items-end gap-0.5 border-b border-leaf-200 sm:gap-2">
                     @foreach ($chart as $day)
                         <div class="group relative flex h-full flex-1 items-end justify-center" tabindex="0" aria-label="{{ bn_date($day->date) }}: {{ money($day->amount) }}">
-                            <div class="chart-bar w-full max-w-7 rounded-t-lg bg-gradient-to-t from-leaf-700 to-leaf-400 transition group-hover:brightness-110 group-focus:brightness-110" style="height: {{ $day->amount > 0 ? max(2, round($day->amount / $max * 100, 2)) : 0 }}%; animation-delay: {{ $loop->index * 45 }}ms"></div>
+                            <div class="chart-bar w-full max-w-7 rounded-t-lg bg-gradient-to-t {{ $loop->last ? 'from-sun-600 to-sun-400' : 'from-leaf-700 to-leaf-400' }} transition group-hover:brightness-110 group-focus:brightness-110" style="height: {{ $day->amount > 0 ? max(2, round($day->amount / $max * 100, 2)) : 0 }}%; animation-delay: {{ $loop->index * 45 }}ms"></div>
                             <div class="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-xl bg-leaf-900 px-3 py-2 text-xs text-white shadow-lift group-hover:block group-focus:block {{ $loop->index < 3 ? 'left-0' : ($loop->remaining < 3 ? 'right-0' : '') }}">
                                 <span class="block font-bold">{{ money($day->amount) }}</span>
                                 <span class="block text-leaf-200">{{ bn_date($day->date) }} · {{ bn($day->orders) }}টি অর্ডার</span>
@@ -112,7 +131,7 @@
                 </div>
             </div>
             <div class="mt-1.5 flex gap-0.5 text-center text-[10px] text-ink/50 sm:gap-2 sm:text-xs" aria-hidden="true">
-                @foreach ($chart as $day)<span class="flex-1">{{ bn($day->date->format('j')) }}</span>@endforeach
+                @foreach ($chart as $day)<span class="flex-1 {{ $loop->last ? 'font-bold text-leaf-900' : '' }}">{{ $loop->last ? 'আজ' : bn($day->date->format('j')) }}</span>@endforeach
             </div>
             <div class="mt-1 flex justify-between text-[11px] text-ink/40">
                 <span>{{ bn_date($chart->first()->date) }}</span><span>{{ bn_date($chart->last()->date) }}</span>
@@ -189,7 +208,11 @@
             <ul class="mt-4 space-y-3">
                 @forelse ($lowStockItems as $variant)
                     <li class="flex items-center gap-3 rounded-2xl border border-leaf-100 p-3 text-sm">
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-leaf-50 text-xl" aria-hidden="true">{{ $variant->product->emoji }}</span>
+                        @if ($variant->product->image_url)
+                            <img src="{{ $variant->product->image_url }}" alt="" loading="lazy" class="dash-thumb">
+                        @else
+                            <span class="dash-thumb grid place-items-center text-leaf-600" aria-hidden="true"><x-icon name="box" class="size-4.5" /></span>
+                        @endif
                         <span class="min-w-0 flex-1 leading-tight">
                             <span class="block truncate font-semibold">{{ $variant->product->name }}</span>
                             <span class="text-xs text-ink/50">{{ $variant->label }}</span>

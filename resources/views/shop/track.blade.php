@@ -91,6 +91,10 @@
 
                 <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-leaf-100 px-5 py-4 text-sm sm:px-7">
                     <p>পেমেন্ট: <strong>{{ $order->payment_method_label }}</strong> <x-status-badge :status="$order->payment_status" class="ml-1" /></p>
+                    @if ($order->advance_amount > 0)
+                        <p>অগ্রিম: <strong>{{ money($order->advance_amount) }}</strong> <span class="badge {{ $order->advance_verified_at ? 'badge-green' : 'badge-yellow' }} ml-1">{{ $order->advance_verified_at ? 'যাচাই হয়েছে' : 'যাচাই বাকি' }}</span></p>
+                        @unless ($cancelled)<p>বাকি দিতে হবে: <strong>{{ money($order->amount_due) }}</strong></p>@endunless
+                    @endif
                     @if ($order->courier_name)
                         <p>কুরিয়ার: <strong>{{ $order->courier_name }}</strong></p>
                     @endif

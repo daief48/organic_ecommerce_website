@@ -90,7 +90,7 @@ class AccountController extends Controller
                     throw new DomainException('অর্ডারটি আর বাতিল করা যাবে না। প্রয়োজনে আমাদের সাথে যোগাযোগ করুন।');
                 }
 
-                $orders->changeStatus($locked, 'cancelled', $request->user(), 'গ্রাহক বাতিল করেছেন');
+                $orders->changeStatus($locked, 'cancelled', $request->user(), 'গ্রাহক বাতিল করেছেন', 'customer_request');
             });
         } catch (DomainException $e) {
             return redirect()->route('account.orders.show', $order)->with('error', $e->getMessage());

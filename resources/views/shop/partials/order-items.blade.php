@@ -18,4 +18,13 @@
     @endif
     <div class="flex justify-between gap-3"><dt class="text-ink/60">ডেলিভারি চার্জ</dt><dd class="whitespace-nowrap font-semibold">{{ $order->delivery_fee > 0 ? money($order->delivery_fee) : 'ফ্রি' }}</dd></div>
     <div class="account-total"><dt>সর্বমোট</dt><dd class="whitespace-nowrap font-display text-xl">{{ money($order->total) }}</dd></div>
+    @if ($order->advance_amount > 0)
+        <div class="flex justify-between gap-3">
+            <dt class="min-w-0">অগ্রিম <span class="badge {{ $order->advance_verified_at ? 'badge-green' : 'badge-yellow' }} ml-1">{{ $order->advance_verified_at ? 'যাচাই হয়েছে' : 'যাচাই বাকি' }}</span></dt>
+            <dd class="whitespace-nowrap font-semibold">{{ money($order->advance_amount) }}</dd>
+        </div>
+        @unless ($order->status === 'cancelled')
+            <div class="flex justify-between gap-3 font-bold text-leaf-900"><dt>বাকি দিতে হবে</dt><dd class="whitespace-nowrap">{{ money($order->amount_due) }}</dd></div>
+        @endunless
+    @endif
 </dl>

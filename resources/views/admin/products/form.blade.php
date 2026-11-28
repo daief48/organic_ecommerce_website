@@ -3,6 +3,40 @@
         <a href="{{ route('admin.products.index') }}" class="btn btn-outline btn-sm">← পণ্য তালিকা</a>
     </x-slot:actions>
 
+    <section class="hero-forest relative mb-4 overflow-hidden rounded-3xl p-5 text-white shadow-lift sm:p-6">
+        <div class="dot-grid pointer-events-none absolute inset-0"></div>
+        <x-bee class="sway pointer-events-none absolute right-5 top-4 hidden size-12 lg:block" />
+        <div class="relative flex flex-wrap items-center gap-4 lg:pr-16">
+            @if ($product->exists && $product->image_url)
+                <img src="{{ $product->image_url }}" alt="" class="pform-hero-photo">
+            @else
+                <span class="pform-hero-photo grid place-items-center bg-white/15" aria-hidden="true"><x-icon :name="$product->exists ? 'box' : 'plus'" class="size-8" /></span>
+            @endif
+            <div class="min-w-0 flex-1">
+                <p class="break-words font-display text-xl sm:text-2xl">{{ $product->exists ? $product->name : 'নতুন পণ্য যোগ করুন' }}</p>
+                @if ($product->exists)
+                    <p class="mt-1 text-sm text-leaf-100/75">{{ $product->category?->name }} · {{ bn($product->sold_count ?? 0) }}টি বিক্রি</p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <span class="badge badge-dot {{ $product->is_active ? 'badge-green' : 'badge-gray' }}">{{ $product->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়' }}</span>
+                        @if ($product->is_featured)<span class="badge badge-yellow"><x-icon name="star" class="size-3" /> বিশেষ</span>@endif
+                        @if ($product->isExpired())<span class="badge badge-red">মেয়াদোত্তীর্ণ</span>@endif
+                    </div>
+                @else
+                    <p class="mt-1 text-sm text-leaf-100/75">নাম, দাম আর একটি সুন্দর ছবি দিলেই পণ্যটি দোকানে দেখানোর জন্য তৈরি।</p>
+                @endif
+            </div>
+            @if ($product->exists && $product->is_active && $product->category?->is_active)
+                <a href="{{ route('products.show', $product) }}" target="_blank" class="btn btn-accent"><x-icon name="eye" class="size-4" /> দোকানে দেখুন</a>
+            @endif
+        </div>
+    </section>
+
+    <nav class="pform-jumps" aria-label="ফর্মের অংশ">
+        @foreach ([['basic', 'edit', 'সাধারণ তথ্য'], ['pricing', 'tag', 'ওজন ও দাম'], ['organic', 'leaf', 'অর্গানিক তথ্য'], ['media', 'image', 'ছবি ও প্রদর্শন']] as [$anchor, $icon, $label])
+            <a href="#{{ $anchor }}" class="pform-jump"><x-icon :name="$icon" class="size-4" /> {{ $label }}</a>
+        @endforeach
+    </nav>
+
     <form method="POST" enctype="multipart/form-data"
           action="{{ $product->exists ? route('admin.products.update', $product) : route('admin.products.store') }}">
         @csrf
@@ -10,9 +44,15 @@
 
         <div class="catalog-layout">
             <div class="space-y-5">
-                <section class="card card-body space-y-5">
+                <section id="basic" class="card card-body pform-section space-y-5">
                     <div class="catalog-section-head">
-                        <h2 class="admin-heading">সাধারণ তথ্য</h2>
+                        <div class="pform-title">
+                            <span class="pform-icon" aria-hidden="true"><x-icon name="edit" class="size-5" /></span>
+                            <div class="min-w-0">
+                                <h2 class="font-bold text-leaf-900">সাধারণ তথ্য</h2>
+                                <p class="text-xs text-ink/55">ক্রেতা প্রথমে এই তথ্যগুলোই দেখেন।</p>
+                            </div>
+                        </div>
                     </div>
                     <div class="grid gap-5 md:grid-cols-2">
                         <x-field name="name" label="পণ্যের নাম" :value="$product->name" required maxlength="150" />
@@ -24,7 +64,7 @@
                     <x-field name="description" label="বিস্তারিত বিবরণ" type="textarea" :value="$product->description" rows="5" />
                 </section>
 
-                <section class="card card-body space-y-4"
+                <section id="pricing" class="card card-body pform-section space-y-4"
                          x-data="{
                             rows: {{ Illuminate\Support\Js::from($rows) }},
                             next: {{ $rows->count() }},
@@ -36,19 +76,24 @@
                             },
                          }">
                     <div class="catalog-section-head">
-                        <div class="min-w-0">
-                            <h2 class="admin-heading">ওজন / প্যাকেট ও দাম</h2>
-                            <p class="mt-1 text-xs text-ink/50">বিদ্যমান ভ্যারিয়েন্টের মজুত শুধু <a class="font-semibold text-leaf-700 underline" href="{{ route('admin.stock.index') }}">স্টক ব্যবস্থাপনা</a> থেকে বদলানো যায়।</p>
+                        <div class="pform-title">
+                            <span class="pform-icon" aria-hidden="true"><x-icon name="tag" class="size-5" /></span>
+                            <div class="min-w-0">
+                                <h2 class="font-bold text-leaf-900">ওজন / প্যাকেট ও দাম</h2>
+                                <p class="text-xs text-ink/55">বিদ্যমান ভ্যারিয়েন্টের মজুত শুধু <a class="font-semibold text-leaf-700 underline" href="{{ route('admin.stock.index') }}">স্টক ব্যবস্থাপনা</a> থেকে বদলানো যায়।</p>
+                            </div>
                         </div>
                         <button type="button" class="btn btn-accent btn-sm" @click="add()"><x-icon name="plus" class="size-4" /> ভ্যারিয়েন্ট যোগ করুন</button>
                     </div>
 
                     <template x-for="(row, index) in rows" :key="row.key">
-                        <div class="catalog-variant">
+                        <div class="catalog-variant" :class="row.is_active ? '' : 'is-off'">
                             <input type="hidden" :name="`variants[${index}][id]`" :value="row.id" :disabled="!row.id">
                             <div class="mb-3 flex flex-wrap items-center gap-3">
                                 <span class="catalog-variant-no hexagon" x-text="(index + 1).toLocaleString('bn-BD')"></span>
                                 <p class="min-w-0 flex-1 truncate font-semibold text-leaf-900" x-text="row.label"></p>
+                                <span class="badge badge-red" x-show="Number(row.price) > 0 && Number(row.compare_price) > Number(row.price)"
+                                      x-text="Math.round((1 - row.price / row.compare_price) * 100).toLocaleString('bn-BD') + '% ছাড় দেখাবে'"></span>
                                 <span class="badge badge-blue" x-show="row.has_orders">অর্ডার ইতিহাস আছে</span>
                             </div>
                             <div class="catalog-variant-grid">
@@ -72,11 +117,18 @@
                             </div>
                         </div>
                     </template>
+                    <button type="button" class="pform-add" @click="add()"><x-icon name="plus" class="size-4" /> আরেকটি ওজন / প্যাকেট যোগ করুন</button>
                 </section>
 
-                <section class="card card-body space-y-5">
+                <section id="organic" class="card card-body pform-section space-y-5">
                     <div class="catalog-section-head">
-                        <h2 class="admin-heading">অর্গানিক তথ্য</h2>
+                        <div class="pform-title">
+                            <span class="pform-icon" aria-hidden="true"><x-icon name="leaf" class="size-5" /></span>
+                            <div class="min-w-0">
+                                <h2 class="font-bold text-leaf-900">অর্গানিক তথ্য</h2>
+                                <p class="text-xs text-ink/55">উৎস, সনদ ও মেয়াদ দিলে ক্রেতার আস্থা বাড়ে।</p>
+                            </div>
+                        </div>
                     </div>
                     <div class="grid gap-5 md:grid-cols-2">
                         <x-field name="origin" label="উৎস / খামার" :value="$product->origin" maxlength="255" />
@@ -99,9 +151,20 @@
                 </section>
             </div>
 
-            <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
-                <section class="card card-body space-y-3 md:col-span-2 xl:col-span-1">
-                    <h2 class="admin-heading">প্রদর্শন</h2>
+            <div id="media" class="pform-section grid content-start gap-5 md:grid-cols-2 xl:grid-cols-1">
+                <section class="card card-body space-y-4">
+                    <div class="pform-title">
+                        <span class="pform-icon" aria-hidden="true"><x-icon name="image" class="size-5" /></span>
+                        <div class="min-w-0"><h2 class="font-bold text-leaf-900">পণ্যের ছবি</h2><p class="text-xs text-ink/55">আলোয় তোলা পরিষ্কার ছবি সবচেয়ে ভালো।</p></div>
+                    </div>
+                    <x-catalog-image name="image" label="পণ্যের ছবি" :url="$product->image_url" remove-name="remove_image" :alt="$product->name ?? ''" />
+                </section>
+
+                <section class="card card-body space-y-3">
+                    <div class="pform-title">
+                        <span class="pform-icon" aria-hidden="true"><x-icon name="eye" class="size-5" /></span>
+                        <div class="min-w-0"><h2 class="font-bold text-leaf-900">প্রদর্শন</h2><p class="text-xs text-ink/55">দোকানে কোথায় দেখা যাবে।</p></div>
+                    </div>
                     @foreach (['is_featured' => 'বিশেষ পণ্য (হোম পেজে দেখাবে)', 'is_active' => 'সক্রিয় (দোকানে দেখাবে)'] as $field => $label)
                         <label class="catalog-switch catalog-switch-box">
                             <input type="hidden" name="{{ $field }}" value="0">
@@ -110,13 +173,11 @@
                     @endforeach
                 </section>
 
-                <section class="card card-body space-y-4">
-                    <h2 class="admin-heading">ছবি</h2>
-                    <x-catalog-image name="image" label="পণ্যের ছবি" :url="$product->image_url" remove-name="remove_image" :alt="$product->name ?? ''" />
-                </section>
-
-                <section class="card card-body space-y-4">
-                    <h2 class="admin-heading">সনদ</h2>
+                <section class="card card-body space-y-4 md:col-span-2 xl:col-span-1">
+                    <div class="pform-title">
+                        <span class="pform-icon" aria-hidden="true"><x-icon name="shield" class="size-5" /></span>
+                        <div class="min-w-0"><h2 class="font-bold text-leaf-900">সনদ</h2><p class="text-xs text-ink/55">থাকলে দিন, না থাকলে খালি রাখুন।</p></div>
+                    </div>
                     <x-catalog-image name="certificate_image" label="সনদের ছবি" :url="$product->certificate_url" remove-name="remove_certificate_image" remove-label="সনদের ছবি মুছুন" alt="সনদ" :link="true" />
                 </section>
             </div>

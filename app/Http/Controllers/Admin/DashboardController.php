@@ -7,6 +7,7 @@ use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
+use App\Models\Review;
 use App\Models\User;
 
 class DashboardController extends Controller
@@ -40,7 +41,8 @@ class DashboardController extends Controller
             'newCustomers' => User::where('role', 'customer')->where('created_at', '>=', today()->subDays(29))->count(),
             'lowStock' => ProductVariant::lowStock()->count(),
             'unreadMessages' => ContactMessage::where('is_read', false)->count(),
-            'unverifiedPayments' => Order::where('payment_status', 'pending_verification')->where('status', '!=', 'cancelled')->count(),
+            'unverifiedPayments' => Order::awaitingVerification()->count(),
+            'pendingReviews' => Review::where('is_approved', false)->count(),
             'chart' => $chart,
             'topProducts' => OrderItem::query()
                 ->join('orders', 'orders.id', '=', 'order_items.order_id')

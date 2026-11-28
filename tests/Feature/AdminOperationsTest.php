@@ -88,6 +88,9 @@ class AdminOperationsTest extends TestCase
         $rider = $this->user('delivery');
 
         $this->patch(route('admin.orders.status', $order), ['status' => 'completed'])->assertSessionHas('error');
+        // an unverified bKash payment can not be confirmed
+        $this->patch(route('admin.orders.status', $order), ['status' => 'confirmed'])->assertSessionHas('error');
+        $this->patch(route('admin.orders.payment', $order))->assertSessionHas('success');
         $this->patch(route('admin.orders.status', $order), ['status' => 'confirmed'])->assertSessionHas('success');
         $this->assertSame('confirmed', $order->fresh()->status);
 
@@ -95,7 +98,6 @@ class AdminOperationsTest extends TestCase
         $this->patch(route('admin.orders.assign', $order), ['delivery_user_id' => $rider->id])->assertSessionHas('success');
         $this->assertSame($rider->id, (int) $order->fresh()->delivery_user_id);
 
-        $this->patch(route('admin.orders.payment', $order))->assertSessionHas('success');
         $this->assertSame('paid', $order->fresh()->payment_status);
         $this->patch(route('admin.orders.payment', $this->order()))->assertSessionHas('error');
     }

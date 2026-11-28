@@ -26,51 +26,48 @@
         @if ($filtered)<a href="{{ route('admin.categories.index') }}" class="catalog-reset"><x-icon name="close" class="size-3.5" /> ফিল্টার মুছুন</a>@endif
     </div>
 
-    <div class="card overflow-hidden">
-        <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>ক্যাটাগরি</th><th>স্লাগ</th><th>পণ্য</th><th>ক্রম</th><th>অবস্থা</th><th class="text-right">কাজ</th></tr></thead>
-                <tbody>
-                    @forelse ($categories as $category)
-                        <tr>
-                            <td>
-                                <div class="flex min-w-48 items-center gap-3">
-                                    <span class="catalog-thumb" style="background: {{ $category->color }}">
-                                        @if ($category->image_url)<img src="{{ $category->image_url }}" alt="" class="size-full object-cover">@else{{ $category->emoji }}@endif
-                                    </span>
-                                    <a href="{{ route('admin.categories.edit', $category) }}" class="min-w-0 font-semibold text-leaf-900 hover:text-leaf-600">{{ $category->name }}</a>
-                                </div>
-                            </td>
-                            <td class="text-ink/60">{{ $category->slug }}</td>
-                            <td><a href="{{ route('admin.products.index', ['category' => $category->id]) }}" class="badge badge-green whitespace-nowrap hover:bg-leaf-200">{{ bn($category->products_count) }}টি</a></td>
-                            <td>{{ bn($category->sort_order) }}</td>
-                            <td><span class="badge badge-dot {{ $category->is_active ? 'badge-green' : 'badge-gray' }}">{{ $category->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়' }}</span></td>
-                            <td>
-                                <div class="catalog-actions">
-                                    <a href="{{ route('admin.categories.edit', $category) }}" class="btn btn-outline btn-sm" aria-label="সম্পাদনা" title="সম্পাদনা"><x-icon name="edit" class="size-4" /></a>
-                                    <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-confirm="ক্যাটাগরিটি মুছে ফেলবেন?">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-danger btn-sm" aria-label="মুছুন" title="মুছুন"><x-icon name="trash" class="size-4" /></button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6">
-                                <x-catalog-empty title="কোনো ক্যাটাগরি পাওয়া যায়নি।" icon="grid">
-                                    @if ($filtered)
-                                        <a href="{{ route('admin.categories.index') }}" class="btn btn-outline btn-sm">ফিল্টার মুছুন</a>
-                                    @else
-                                        <a href="{{ route('admin.categories.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="size-4" /> নতুন ক্যাটাগরি</a>
-                                    @endif
-                                </x-catalog-empty>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+    @if ($categories->isEmpty())
+        <div class="card">
+            <x-catalog-empty title="কোনো ক্যাটাগরি পাওয়া যায়নি।" icon="grid">
+                @if ($filtered)
+                    <a href="{{ route('admin.categories.index') }}" class="btn btn-outline btn-sm">ফিল্টার মুছুন</a>
+                @else
+                    <a href="{{ route('admin.categories.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="size-4" /> নতুন ক্যাটাগরি</a>
+                @endif
+            </x-catalog-empty>
         </div>
-    </div>
+    @else
+        <div class="cat-grid">
+            @foreach ($categories as $category)
+                <article @class(['card cat-card', 'is-off' => ! $category->is_active])>
+                    <a href="{{ route('admin.categories.edit', $category) }}" class="cat-cover" style="background-color: {{ $category->color }}" tabindex="-1" aria-hidden="true">
+                        @if ($category->image_url)
+                            <img src="{{ $category->image_url }}" alt="" loading="lazy">
+                        @else
+                            <span class="text-6xl">{{ $category->emoji }}</span>
+                        @endif
+                    </a>
+                    <span class="cat-order" title="প্রদর্শনের ক্রম">ক্রম {{ bn($category->sort_order) }}</span>
+                    <span class="cat-state badge badge-dot {{ $category->is_active ? 'badge-green' : 'badge-gray' }}">{{ $category->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়' }}</span>
+
+                    <div class="cat-body">
+                        <span class="cat-emoji" style="background: {{ $category->color }}" aria-hidden="true">{{ $category->emoji }}</span>
+                        <h3 class="mt-2 font-bold leading-snug text-leaf-900"><a href="{{ route('admin.categories.edit', $category) }}" class="hover:text-leaf-600">{{ $category->name }}</a></h3>
+                        <p class="break-all text-xs text-ink/45">/{{ $category->slug }}</p>
+                        @if ($category->description)<p class="cat-text">{{ $category->description }}</p>@endif
+                        <a href="{{ route('admin.products.index', ['category' => $category->id]) }}" class="cat-count"><x-icon name="box" class="size-4" /> {{ bn($category->products_count) }}টি পণ্য <x-icon name="arrow" class="ml-auto size-4" /></a>
+                    </div>
+
+                    <div class="cat-actions">
+                        <a href="{{ route('admin.categories.edit', $category) }}" class="btn btn-primary btn-sm flex-1"><x-icon name="edit" class="size-4" /> সম্পাদনা</a>
+                        <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" data-confirm="ক্যাটাগরিটি মুছে ফেলবেন?">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-danger btn-sm" aria-label="মুছুন" title="মুছুন"><x-icon name="trash" class="size-4" /></button>
+                        </form>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    @endif
     {{ $categories->links() }}
 </x-layouts.admin>

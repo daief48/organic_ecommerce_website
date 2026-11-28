@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shop\CheckoutController;
+use App\Models\BlockedPhone;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -43,6 +45,8 @@ class CustomerController extends Controller
             'totalOrders' => $customer->orders()->count(),
             'completedOrders' => $customer->orders()->where('status', 'completed')->count(),
             'spent' => (float) $customer->orders()->where('status', 'completed')->sum('total'),
+            'lastOrderAt' => $customer->orders()->latest()->first()?->created_at,
+            'isBlocked' => BlockedPhone::has(CheckoutController::normalisePhone($customer->phone)),
         ]);
     }
 }

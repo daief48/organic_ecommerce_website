@@ -38,22 +38,44 @@
             <span class="badge badge-green">{{ bn($orders->total()) }}টি অর্ডার</span>
         </div>
         <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>অর্ডার নং</th><th>গ্রাহক</th><th>তারিখ</th><th>মোট</th><th>পেমেন্ট</th><th>অবস্থা</th><th></th></tr></thead>
+            <table class="table ord-table">
+                <thead><tr><th>অর্ডার নং</th><th>গ্রাহক</th><th>মোট</th><th>পেমেন্ট</th><th>ঝুঁকি</th><th>অবস্থা</th><th></th></tr></thead>
                 <tbody>
                     @forelse ($orders as $order)
-                        <tr>
-                            <td><a class="font-bold text-leaf-700 underline-offset-2 hover:underline" href="{{ route('admin.orders.show', $order) }}">{{ $order->order_number }}</a></td>
+                        @php $risk = $risks[$order->id]; @endphp
+                        <tr class="ord-row ord-row-{{ $risk['level'] }}">
+                            <td>
+                                <a class="font-bold text-leaf-700 underline-offset-2 hover:underline" href="{{ route('admin.orders.show', $order) }}">{{ $order->order_number }}</a>
+                                <span class="block whitespace-nowrap text-xs font-normal text-ink/50">{{ bn_date($order->created_at, true) }}</span>
+                            </td>
                             <td>
                                 <span class="ops-person">
                                     <span class="ops-avatar" aria-hidden="true">{{ mb_substr($order->customer_name, 0, 1) }}</span>
-                                    <span class="min-w-0 leading-tight"><span class="block font-semibold">{{ $order->customer_name }}</span><span class="block text-xs text-ink/50">{{ $order->phone }}</span></span>
+                                    <span class="min-w-0 leading-tight"><span class="block font-semibold">{{ $order->customer_name }}</span><a href="tel:{{ $order->phone }}" class="block text-xs text-ink/55 hover:text-leaf-700 hover:underline">{{ $order->phone }}</a></span>
                                 </span>
                             </td>
-                            <td class="whitespace-nowrap text-ink/70">{{ bn_date($order->created_at, true) }}</td>
-                            <td class="whitespace-nowrap font-bold text-leaf-900">{{ money($order->total) }}</td>
-                            <td><span class="mb-1 block text-xs text-ink/60">{{ $order->payment_method_label }}</span><x-status-badge :status="$order->payment_status" /></td>
-                            <td><x-status-badge :status="$order->status" /></td>
+                            <td class="whitespace-nowrap">
+                                <span class="block font-display text-base text-leaf-900">{{ money($order->total) }}</span>
+                                <span class="block text-xs text-ink/50">{{ $order->payment_method_label }}</span>
+                            </td>
+                            <td>
+                                <x-status-badge :status="$order->payment_status" />
+                                @if ($order->status !== 'cancelled' && $order->payment_status !== 'paid' && $order->advanceIsPending())
+                                    <span class="badge badge-yellow mt-1">অগ্রিম যাচাই বাকি</span>
+                                @endif
+                            </td>
+                            <td>
+                                <x-fraud-badge :level="$risk['level']" :label="$risk['label']" />
+                                @if ($risk['reasons'])
+                                    <span class="fraud-hint ord-clamp" title="{{ implode(', ', $risk['reasons']) }}">{{ $risk['reasons'][0] }}@if (count($risk['reasons']) > 1) · আরও {{ bn(count($risk['reasons']) - 1) }}টি কারণ @endif</span>
+                                @endif
+                            </td>
+                            <td>
+                                <x-status-badge :status="$order->status" />
+                                @if ($order->call_status)
+                                    <span class="fraud-hint"><x-icon name="phone" class="inline size-3" /> {{ $order->call_status_label }}</span>
+                                @endif
+                            </td>
                             <td class="text-right"><a href="{{ route('admin.orders.show', $order) }}" class="btn btn-outline btn-sm whitespace-nowrap">দেখুন <x-icon name="arrow" class="size-3.5" /></a></td>
                         </tr>
                     @empty

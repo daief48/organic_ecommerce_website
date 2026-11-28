@@ -76,6 +76,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::patch('orders/{order}/status', [Admin\OrderController::class, 'status'])->name('orders.status');
         Route::patch('orders/{order}/assign', [Admin\OrderController::class, 'assign'])->name('orders.assign');
         Route::patch('orders/{order}/payment', [Admin\OrderController::class, 'payment'])->name('orders.payment');
+        Route::patch('orders/{order}/call', [Admin\OrderController::class, 'call'])->name('orders.call');
+
+        Route::get('blocked-phones', [Admin\BlockedPhoneController::class, 'index'])->name('blocked.index');
+        Route::post('blocked-phones', [Admin\BlockedPhoneController::class, 'store'])->name('blocked.store');
+        Route::delete('blocked-phones/{blockedPhone}', [Admin\BlockedPhoneController::class, 'destroy'])->name('blocked.destroy');
 
         Route::get('customers', [Admin\CustomerController::class, 'index'])->name('customers.index');
         Route::get('customers/{customer}', [Admin\CustomerController::class, 'show'])->name('customers.show');

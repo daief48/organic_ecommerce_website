@@ -19,6 +19,8 @@ class CheckoutTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         $this->seed();
+        // these tests cover plain checkout; the advance rules live in FraudProtectionTest
+        \App\Models\Setting::put('advance_cod_above', '0');
     }
 
     /** The test app is reused between requests; drop the per-request cart cache like a real request would. */

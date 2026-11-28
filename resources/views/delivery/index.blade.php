@@ -31,7 +31,8 @@
                         <p class="break-words text-lg font-bold text-leaf-900">{{ $order->customer_name }}</p>
                         <p class="mt-1 flex gap-2"><x-icon name="pin" class="mt-0.5 text-leaf-600" /> <span class="min-w-0 break-words">{{ $order->address }}</span></p>
                         @unless ($done)
-                            <p class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-sun-100/60 px-4 py-3 text-sm font-semibold text-ink/65">আদায় করতে হবে <span class="font-display text-2xl text-leaf-900">{{ money($order->payment_status === 'paid' ? 0 : $order->total) }}</span></p>
+                            <p class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-sun-100/60 px-4 py-3 text-sm font-semibold text-ink/65">আদায় করতে হবে <span class="font-display text-2xl text-leaf-900">{{ money($order->amount_due) }}</span></p>
+                            @if ($order->advance_amount > 0)<p class="mt-2 text-sm font-semibold {{ $order->advance_verified_at ? 'text-leaf-700' : 'text-sun-600' }}">অগ্রিম {{ money($order->advance_amount) }} — {{ $order->advance_verified_at ? 'যাচাই হয়েছে' : 'যাচাই বাকি' }}</p>@endif
                             @if ($order->payment_status === 'pending_verification')<p class="mt-2 text-sm font-semibold text-sun-600">অনলাইন পেমেন্ট যাচাই বাকি</p>@endif
                         @endunless
                         <div class="mt-4 grid grid-cols-2 gap-3">

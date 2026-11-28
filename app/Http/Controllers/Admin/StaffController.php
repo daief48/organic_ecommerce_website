@@ -15,7 +15,7 @@ class StaffController extends Controller
 
     public function index()
     {
-        $staff = User::whereIn('role', self::ROLES)->orderByDesc('is_active')->orderBy('id')->paginate(20);
+        $staff = User::whereIn('role', self::ROLES)->withCount('deliveries')->orderByDesc('is_active')->orderBy('id')->paginate(20);
 
         $stats = [
             'total' => User::whereIn('role', self::ROLES)->count(),
@@ -41,6 +41,8 @@ class StaffController extends Controller
     public function edit(User $staff)
     {
         $this->refuseCustomer($staff);
+
+        $staff->loadCount('deliveries');
 
         return view('admin.staff.form', compact('staff'));
     }
