@@ -25,11 +25,11 @@ Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart', [CartController::class, 'add'])->name('cart.add');
 Route::post('/cart/coupon', [CartController::class, 'applyCoupon'])->middleware('throttle:forms')->name('cart.coupon');
 Route::delete('/cart/coupon', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
-Route::patch('/cart/{variant}', [CartController::class, 'update'])->whereNumber('variant')->name('cart.update');
-Route::delete('/cart/{variant}', [CartController::class, 'remove'])->whereNumber('variant')->name('cart.remove');
+Route::patch('/cart/{variant}', [CartController::class, 'update'])->where('variant', '[0-9]{1,18}')->name('cart.update');
+Route::delete('/cart/{variant}', [CartController::class, 'remove'])->where('variant', '[0-9]{1,18}')->name('cart.remove');
 
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:forms')->name('checkout.store');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:forms')->block(15, 15)->name('checkout.store');
 Route::get('/checkout/success/{order:order_number}', [CheckoutController::class, 'success'])->name('checkout.success');
 Route::get('/track', [TrackController::class, 'index'])->middleware('throttle:30,1')->name('track.index');
 
@@ -77,6 +77,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::patch('orders/{order}/assign', [Admin\OrderController::class, 'assign'])->name('orders.assign');
         Route::patch('orders/{order}/payment', [Admin\OrderController::class, 'payment'])->name('orders.payment');
         Route::patch('orders/{order}/call', [Admin\OrderController::class, 'call'])->name('orders.call');
+        Route::post('orders/{order}/refund', [Admin\RefundController::class, 'store'])->name('orders.refund');
+        Route::delete('orders/{order}/refund', [Admin\RefundController::class, 'destroy'])->name('orders.refund.destroy');
 
         Route::get('blocked-phones', [Admin\BlockedPhoneController::class, 'index'])->name('blocked.index');
         Route::post('blocked-phones', [Admin\BlockedPhoneController::class, 'store'])->name('blocked.store');

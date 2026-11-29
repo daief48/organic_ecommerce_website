@@ -18,7 +18,7 @@
                 $hasUnavailable = $items->contains(fn ($item) => ! $item->available);
             @endphp
             @if ($freeAbove > 0)
-                @php $progress = min(100, round($subtotal / $freeAbove * 100)); @endphp
+                @php $progress = $subtotal >= $freeAbove ? 100 : min(99, floor($subtotal / $freeAbove * 100)); @endphp
                 <div class="mt-6 rounded-3xl border border-sun-300 bg-gradient-to-r from-sun-100 to-white p-5 shadow-soft">
                     <p class="text-center text-sm font-bold text-sun-600">
                         @if ($progress >= 100)
@@ -55,7 +55,7 @@
 
                                 @unless ($item->available)
                                     <p class="error">
-                                        @if ($item->variant->stock > 0 && $item->variant->is_active && $item->product->isOrderable())
+                                        @if ($item->variant->stock > 0 && \App\Services\Cart::orderable($item->variant))
                                             মজুতে আছে মাত্র {{ bn($item->variant->stock) }}টি — পরিমাণ কমান।
                                         @else
                                             পণ্যটি এখন পাওয়া যাচ্ছে না — কার্ট থেকে সরান।

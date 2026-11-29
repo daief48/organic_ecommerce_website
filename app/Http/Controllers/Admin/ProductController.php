@@ -6,19 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Services\StockService;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ProductController extends Controller
 {
     /** Upload field => storage folder. */
     private const UPLOADS = ['image' => 'products', 'certificate_image' => 'certificates'];
+
+    /**
+     * What the edit form can overwrite. Stock, sold_count and timestamps are left out on purpose:
+     * sales and stock movements change them and must not make an open form look stale.
+     */
+    private const VERSIONED = [
+        'category_id', 'name', 'slug', 'emoji', 'image', 'short_description', 'description',
+        'origin', 'certificate_info', 'certificate_image', 'harvest_date', 'expiry_date', 'storage_instructions',
+        'is_seasonal', 'season_start_month', 'season_end_month', 'is_featured', 'is_active',
+    ];
+
+    private const VERSIONED_VARIANT = ['id', 'label', 'price', 'compare_price', 'low_stock_threshold', 'sort_order', 'is_active'];
 
     public function __construct(private StockService $stock) {}
 
@@ -133,15 +149,57 @@ class ProductController extends Controller
 
         return view('admin.products.form', [
             'product' => $product,
+            // a form redrawn from old input keeps the version it was first opened with
+            'version' => ! $product->exists ? null
+                : (array_key_exists('form_version', (array) session()->getOldInput())
+                    ? (string) old('form_version')
+                    : $this->version($product, $variants)),
             'categories' => Category::orderBy('sort_order')->orderBy('name')->pluck('name', 'id'),
             'rows' => $rows,
             'months' => [1 => 'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
         ]);
     }
 
+    private function version(Product $product, Collection $variants): string
+    {
+        $pick = fn (Model $model, array $keys) => array_map(
+            fn ($key) => (string) ($model->getAttributes()[$key] ?? ''),
+            $keys,
+        );
+
+        return hash('sha256', json_encode([
+            $pick($product, self::VERSIONED),
+            $variants->sortBy('id')->values()->map(fn ($v) => $pick($v, self::VERSIONED_VARIANT))->all(),
+        ]));
+    }
+
+    /**
+     * Refuse a form opened before someone else's change: saving it would overwrite that change
+     * and delete variants it never listed. Requests that send no form_version are not checked.
+     */
+    private function ensureNotStale(Request $request, Product $product, bool $lock = false): void
+    {
+        if (! $product->exists || ! $request->has('form_version')) {
+            return;
+        }
+
+        // variants are locked before the product, the same order as checkout and cancellation
+        $variants = ProductVariant::where('product_id', $product->id)->when($lock, fn ($q) => $q->lockForUpdate())->get();
+        $current = Product::whereKey($product->id)->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
+
+        if ($request->input('form_version') !== $this->version($current, $variants)) {
+            throw ValidationException::withMessages([
+                'form_version' => 'আপনি ফর্মটি খোলার পর এই পণ্যটি অন্য কেউ (বা অন্য ট্যাব থেকে) বদলেছে, তাই আপনার পরিবর্তন সংরক্ষণ করা হয়নি। সর্বশেষ তথ্য দেখে পরিবর্তনগুলো আবার করুন।',
+            ])->redirectTo(route('admin.products.edit', $product));
+        }
+    }
+
     /** Create or update. Returns how many removed variants were deactivated instead of deleted. */
     private function save(Request $request, Product $product): int
     {
+        // before validation, so a variant removed meanwhile does not surface as an "invalid id" error
+        $this->ensureNotStale($request, $product);
+
         $data = $this->validated($request, $product);
         $rows = array_values($data['variants']);
 
@@ -169,6 +227,9 @@ class ProductController extends Controller
 
         try {
             $deactivated = DB::transaction(function () use ($request, $product, $attributes, $rows) {
+                // again under lock: another save may have landed since the check above
+                $this->ensureNotStale($request, $product, lock: true);
+
                 $product->fill($attributes)->save();
 
                 $existing = $product->variants()->get()->keyBy('id');

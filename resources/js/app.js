@@ -21,8 +21,8 @@ Alpine.data('search', (endpoint) => ({
     },
     async load() {
         const term = this.term.trim();
+        this.request?.abort(); // an older request must not overwrite what is shown now
         if (term === this.loaded) return;
-        this.request?.abort();
         this.request = new AbortController();
         try {
             const response = await fetch(`${endpoint}?q=${encodeURIComponent(term)}`, { signal: this.request.signal, headers: { Accept: 'application/json' } });

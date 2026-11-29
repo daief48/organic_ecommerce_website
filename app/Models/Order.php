@@ -44,15 +44,21 @@ class Order extends Model
 
     public const CALL_STATUSES = ['confirmed' => 'ফোনে নিশ্চিত করেছেন', 'no_answer' => 'ফোন ধরেননি', 'callback' => 'পরে ফোন দিতে বলেছেন'];
 
+    /** What was decided about the money of a cancelled order. */
+    public const REFUND_STATUSES = ['refunded' => 'ফেরত দেওয়া হয়েছে', 'kept' => 'ফেরত দেওয়া হবে না', 'not_received' => 'টাকা আসেনি'];
+
+    public const REFUND_METHODS = ['bkash' => 'বিকাশ', 'nagad' => 'নগদ', 'cash' => 'নগদ টাকা (হাতে)'];
+
     protected $fillable = [
         'order_number', 'user_id', 'customer_name', 'phone', 'email', 'address', 'delivery_zone_id',
         'subtotal', 'discount', 'delivery_fee', 'total', 'coupon_code', 'payment_method', 'payment_status',
         'transaction_id', 'status', 'delivery_user_id', 'courier_name', 'note', 'completed_at',
         'ip_address', 'advance_amount', 'advance_method', 'advance_verified_at',
         'call_status', 'call_note', 'called_at', 'call_attempts', 'cancel_reason',
+        'refund_status', 'refund_amount', 'refund_method', 'refund_trx', 'refund_note', 'refunded_at', 'refund_user_id',
     ];
 
-    protected function casts(): array { return ['completed_at' => 'datetime', 'advance_verified_at' => 'datetime', 'called_at' => 'datetime']; }
+    protected function casts(): array { return ['completed_at' => 'datetime', 'advance_verified_at' => 'datetime', 'called_at' => 'datetime', 'refunded_at' => 'datetime']; }
 
     public function user() { return $this->belongsTo(User::class); }
     public function items() { return $this->hasMany(OrderItem::class); }
@@ -85,6 +91,37 @@ class Order extends Model
     {
         return $q->where('status', '!=', 'cancelled')->where(fn ($w) => $w->where('payment_status', 'pending_verification')
             ->orWhere(fn ($a) => $a->where('advance_amount', '>', 0)->whereNull('advance_verified_at')->where('payment_status', 'unpaid')));
+    }
+
+    public function refundUser() { return $this->belongsTo(User::class, 'refund_user_id'); }
+
+    /** Money staff have confirmed arriving. */
+    public function getMoneyReceivedAttribute(): float
+    {
+        if ($this->payment_status === 'paid') {
+            return (float) $this->total;
+        }
+
+        return $this->advance_verified_at ? (float) $this->advance_amount : 0.0;
+    }
+
+    /** The most that could have to go back: verified money, else what the customer says they sent. */
+    public function getRefundableAmountAttribute(): float
+    {
+        if ($this->money_received > 0) {
+            return $this->money_received;
+        }
+
+        return $this->payment_status === 'pending_verification' ? (float) $this->total : (float) $this->advance_amount;
+    }
+
+    public function refundIsPending(): bool { return $this->status === 'cancelled' && ! $this->refund_status && $this->refundable_amount > 0; }
+
+    /** Cancelled orders that took (or claim) money and have no decision yet. */
+    public function scopeAwaitingRefund($q)
+    {
+        return $q->where('status', 'cancelled')->whereNull('refund_status')
+            ->where(fn ($w) => $w->whereIn('payment_status', ['paid', 'pending_verification'])->orWhere('advance_amount', '>', 0));
     }
 
     public function nextStatuses(): array { return self::TRANSITIONS[$this->status] ?? []; }

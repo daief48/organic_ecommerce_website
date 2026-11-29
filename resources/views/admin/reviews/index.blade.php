@@ -85,6 +85,7 @@
                     <footer class="comm-actions">
                         <form method="POST" action="{{ route('admin.reviews.approve', $review) }}" class="flex-1">
                             @csrf @method('PATCH')
+                            <input type="hidden" name="approved" value="{{ $review->is_approved ? 0 : 1 }}">
                             <button class="btn btn-sm w-full {{ $review->is_approved ? 'btn-outline' : 'btn-primary' }}">
                                 <x-icon :name="$review->is_approved ? 'eye-off' : 'check'" class="size-4" /> {{ $review->is_approved ? 'লুকান' : 'অনুমোদন' }}
                             </button>

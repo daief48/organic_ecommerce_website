@@ -34,10 +34,13 @@ class ReviewController extends Controller
         return view('admin.reviews.index', compact('reviews', 'pendingCount', 'stats', 'ratingCounts'));
     }
 
-    /** Toggle visibility on the product page. */
-    public function approve(Review $review)
+    /**
+     * Show or hide on the product page. The form says which, so a double click or a stale page
+     * can not undo it; without it the state is toggled.
+     */
+    public function approve(Request $request, Review $review)
     {
-        $review->update(['is_approved' => ! $review->is_approved]);
+        $review->update(['is_approved' => $request->has('approved') ? $request->boolean('approved') : ! $review->is_approved]);
 
         return back()->with('success', $review->is_approved ? 'মতামতটি অনুমোদন করা হয়েছে।' : 'মতামতটির অনুমোদন তুলে নেওয়া হয়েছে।');
     }

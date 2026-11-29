@@ -37,10 +37,22 @@
         @endforeach
     </nav>
 
+    @error('form_version')
+        <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-clay-100 px-5 py-3 text-sm text-clay-600" role="alert">
+            <p class="min-w-0 flex-1">আপনার লেখা তথ্য নিচে রয়ে গেছে, তবে এই পাতা থেকে আর সংরক্ষণ করা যাবে না। সর্বশেষ তথ্য নতুন ট্যাবে খুলে সেখানে পরিবর্তনগুলো করুন। বাছাই করা ছবি আবার দিতে হবে।</p>
+            <a href="{{ route('admin.products.edit', $product) }}" target="_blank" class="btn btn-outline btn-sm">সর্বশেষ তথ্য নতুন ট্যাবে খুলুন</a>
+        </div>
+    @enderror
+
+    {{-- busy: a double click would send the same version twice and report a false conflict --}}
     <form method="POST" enctype="multipart/form-data"
-          action="{{ $product->exists ? route('admin.products.update', $product) : route('admin.products.store') }}">
+          action="{{ $product->exists ? route('admin.products.update', $product) : route('admin.products.store') }}"
+          x-data="{ busy: false }" @submit="busy ? $event.preventDefault() : (busy = true)" @pageshow.window="busy = false">
         @csrf
-        @if ($product->exists) @method('PUT') @endif
+        @if ($product->exists)
+            @method('PUT')
+            <input type="hidden" name="form_version" value="{{ $version }}">
+        @endif
 
         <div class="catalog-layout">
             <div class="space-y-5">

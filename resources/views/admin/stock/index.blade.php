@@ -33,11 +33,13 @@
     </div>
 
     <div x-data="{
-            open: false, action: '', name: '', current: '', stock: 0, photo: '', mode: 'add', qty: '',
+            open: false, action: '', name: '', current: '', stock: 0, photo: '', mode: 'add', qty: '', token: '', sending: false,
             show(el) {
                 this.$refs.form.reset();
                 this.action = el.dataset.action; this.name = el.dataset.name; this.current = el.dataset.current;
                 this.stock = Number(el.dataset.stock); this.photo = el.dataset.photo; this.mode = 'add'; this.qty = ''; this.open = true;
+                // one token per opened form (randomUUID needs https, getRandomValues does not)
+                this.token = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('-'); this.sending = false;
                 this.$nextTick(() => this.$refs.qty.focus());
             },
             get result() {
@@ -46,7 +48,7 @@
                 return this.mode === 'set' ? n : this.mode === 'add' ? this.stock + n : this.stock - n;
             },
             bn(n) { return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]); },
-         }" @keydown.escape.window="open = false">
+         }" @keydown.escape.window="open = false" @pageshow.window="sending = false">
 
         @if ($variants->isEmpty())
             <div class="card">
@@ -68,7 +70,7 @@
                                 <h3 class="font-bold leading-snug text-leaf-900">{{ $product->name }}</h3>
                                 <p class="text-xs text-ink/50">{{ $product->category?->name }}</p>
                             </div>
-                            <p class="stk-total"><b>{{ bn($group->sum('stock')) }}</b><span>মোট</span></p>
+                            <p class="stk-total"><b>{{ bn((int) $productTotals[$product->id]) }}</b><span>মোট</span></p>
                         </header>
                         <ul>
                             @foreach ($group as $variant)
@@ -109,8 +111,9 @@
         @endif
 
         <div x-show="open" x-cloak x-transition.opacity data-no-reveal class="fixed inset-0 z-[55] grid place-items-center bg-leaf-900/50 p-4 backdrop-blur-sm" @click.self="open = false">
-            <form x-ref="form" method="POST" :action="action" class="card max-h-full w-full max-w-md overflow-y-auto" role="dialog" aria-modal="true">
+            <form x-ref="form" method="POST" :action="action" @submit="sending ? $event.preventDefault() : (sending = true)" class="card max-h-full w-full max-w-md overflow-y-auto" role="dialog" aria-modal="true">
                 @csrf
+                <input type="hidden" name="submission" :value="token">
                 <div class="hero-forest flex items-start gap-3 p-5 text-white">
                     <img x-show="photo" :src="photo || null" alt="" class="size-14 shrink-0 rounded-2xl object-cover">
                     <div class="min-w-0 flex-1">
@@ -151,7 +154,7 @@
                     <label class="block"><span class="label">নোট (ঐচ্ছিক)</span>
                         <input class="input" name="note" maxlength="255" placeholder="যেমন: নতুন চালান, নষ্ট পণ্য">
                     </label>
-                    <button class="btn btn-primary w-full" :disabled="result !== null && result < 0"><x-icon name="check" class="size-4" /> সংরক্ষণ করুন</button>
+                    <button class="btn btn-primary w-full" :disabled="sending || (result !== null && result < 0)"><x-icon name="check" class="size-4" /> সংরক্ষণ করুন</button>
                 </div>
             </form>
         </div>

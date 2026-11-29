@@ -26,6 +26,11 @@ class ReviewController extends Controller
         abort_unless($product->is_active && $product->category?->is_active, 404);
         abort_unless(self::canReview($request->user(), $product), 403);
 
+        // a line break is one character to the textarea's maxlength, but arrives as two
+        if (is_string($comment = $request->input('comment'))) {
+            $request->merge(['comment' => str_replace("\r\n", "\n", $comment)]);
+        }
+
         $data = $request->validate([
             'rating' => ['required', 'integer', 'between:1,5'],
             'comment' => ['nullable', 'string', 'max:1000'],

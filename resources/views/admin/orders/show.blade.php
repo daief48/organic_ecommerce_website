@@ -127,8 +127,8 @@
                         <button class="btn btn-accent w-full"><x-icon name="check" class="size-4" /> যাচাই করে পরিশোধিত করুন</button>
                     </form>
                 @endif
-                @if ($order->status === 'cancelled' && ($order->payment_status !== 'unpaid' || $hasAdvance))
-                    <p class="mt-3 rounded-2xl bg-clay-100 px-4 py-2 text-clay-600">বাতিল অর্ডারে টাকা নেওয়া হয়ে থাকলে গ্রাহককে ফেরত দিন।</p>
+                @if ($order->status === 'cancelled' && $order->refundable_amount > 0)
+                    <x-refund-box :order="$order" class="mt-3" />
                 @endif
             </section>
 
@@ -139,7 +139,7 @@
                 @if ($open)
                     <form method="POST" action="{{ route('admin.orders.assign', $order) }}" class="mt-4 space-y-3">
                         @csrf @method('PATCH')
-                        <x-field name="delivery_user_id" type="select" label="ডেলিভারি কর্মী" :value="$order->delivery_user_id" :options="$riders->pluck('name', 'id')->all()" placeholder="— নির্বাচন করুন —" />
+                        <x-field name="delivery_user_id" type="select" label="ডেলিভারি কর্মী" :value="$order->delivery_user_id" :options="$riders->mapWithKeys(fn ($r) => [$r->id => $r->name.($r->is_active && $r->role === 'delivery' ? '' : ' (বন্ধ)')])->all()" placeholder="— নির্বাচন করুন —" />
                         <x-field name="courier_name" label="অথবা কুরিয়ারের নাম" :value="$order->courier_name" maxlength="100" />
                         <button class="btn btn-outline w-full">সংরক্ষণ করুন</button>
                     </form>

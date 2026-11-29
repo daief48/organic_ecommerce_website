@@ -16,6 +16,13 @@ class WishlistController extends Controller
             ->orderByDesc('id')
             ->paginate(12);
 
+        // removing the last item of the last page must not look like an empty list
+        if ($products->currentPage() > $products->lastPage()) {
+            $request->session()->reflash();
+
+            return redirect($products->url($products->lastPage()));
+        }
+
         return view('store.wishlist', ['products' => $products]);
     }
 

@@ -37,9 +37,9 @@ class Cart
             return;
         }
 
-        $variant = ProductVariant::with('product')->find($variantId);
+        $variant = ProductVariant::with('product.category')->find($variantId);
 
-        if (! $variant || ! $variant->is_active || ! $variant->product->isOrderable()) {
+        if (! self::orderable($variant)) {
             throw new DomainException('পণ্যটি এখন অর্ডার করা যাচ্ছে না।');
         }
         if ($quantity > $variant->stock) {
@@ -86,14 +86,21 @@ class Cart
                     'quantity' => (int) $quantity,
                     'price' => (float) $variant->price,
                     'line_total' => (float) $variant->price * $quantity,
-                    'available' => $variant->is_active && $variant->product->isOrderable() && $variant->stock >= $quantity,
+                    'available' => self::orderable($variant) && $variant->stock >= $quantity,
                 ] : null;
             })
             ->filter()
             ->values();
     }
 
-    public function count(): int { return (int) array_sum($this->raw()); }
+    /** Whether this packet may be sold now; a hidden category hides its products from the shop too. */
+    public static function orderable(?ProductVariant $variant): bool
+    {
+        return $variant && $variant->is_active && $variant->product->isOrderable() && $variant->product->category?->is_active;
+    }
+
+    /** Counted from the lines, so a packet deleted meanwhile does not linger in the header badge. */
+    public function count(): int { return $this->raw() ? (int) $this->items()->sum('quantity') : 0; }
 
     public function isEmpty(): bool { return $this->items()->isEmpty(); }
 

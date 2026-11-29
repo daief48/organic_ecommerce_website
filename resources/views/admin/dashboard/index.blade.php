@@ -56,7 +56,7 @@
         <div class="dash-tasks mt-4">
             @foreach ([
                 ['অর্ডার নিশ্চিত করা বাকি', $pendingOrders, 'bag', route('admin.orders.index', ['status' => 'pending'])],
-                ['পেমেন্ট যাচাই বাকি', $unverifiedPayments, 'shield', route('admin.orders.index')],
+                ['পেমেন্ট যাচাই বাকি', $unverifiedPayments, 'shield', route('admin.orders.index', ['payment' => 'unverified'])],
                 ['ডেলিভারিতে পাঠানো বাকি', (int) ($statusCounts['packing'] ?? 0), 'truck', route('admin.orders.index', ['status' => 'packing'])],
                 ['কম স্টকের পণ্য', $lowStock, 'box', route('admin.stock.index', ['level' => 'low'])],
                 ['নতুন বার্তা', $unreadMessages, 'message', route('admin.messages.index', ['filter' => 'unread'])],
@@ -70,6 +70,14 @@
             @endforeach
         </div>
     </section>
+
+    @if ($refundsDue)
+        <div class="mt-5">
+        <a href="{{ route('admin.orders.index', ['payment' => 'refund']) }}" class="flex items-center gap-3 rounded-2xl border border-clay-500 bg-clay-100 px-4 py-3 text-sm font-semibold text-clay-600 transition hover:-translate-y-0.5">
+            <x-icon name="shield" class="size-5 shrink-0" /> <span class="min-w-0 flex-1">{{ bn($refundsDue) }}টি বাতিল অর্ডারে টাকা ফেরতের সিদ্ধান্ত বাকি</span> <x-icon name="arrow" class="size-4 shrink-0" />
+        </a>
+        </div>
+    @endif
 
     {{-- Key numbers --}}
     <div class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

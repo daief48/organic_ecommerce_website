@@ -31,6 +31,11 @@ class PageController extends Controller
             $request->merge(['phone' => strtr($phone, array_combine(['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'], range(0, 9)))]);
         }
 
+        // a line break is one character to the textarea's maxlength, but arrives as two
+        if (is_string($message = $request->input('message'))) {
+            $request->merge(['message' => str_replace("\r\n", "\n", $message)]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s\-]{5,18}$/'],

@@ -152,8 +152,15 @@ class ProductController extends Controller
             default => $query->latest(),
         };
 
+        $products = $query->orderByDesc('id')->paginate(12)->withQueryString();
+
+        // a stale or shared link past the end would say "nothing found" although there are results
+        if ($products->currentPage() > $products->lastPage()) {
+            return redirect($products->url($products->lastPage()));
+        }
+
         return view('store.products.index', [
-            'products' => $query->orderByDesc('id')->paginate(12)->withQueryString(),
+            'products' => $products,
             'categories' => $categories,
             'current' => $categories->firstWhere('slug', $filters['category']),
             'filters' => $filters,

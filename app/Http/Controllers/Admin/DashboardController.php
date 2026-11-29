@@ -42,6 +42,7 @@ class DashboardController extends Controller
             'lowStock' => ProductVariant::lowStock()->count(),
             'unreadMessages' => ContactMessage::where('is_read', false)->count(),
             'unverifiedPayments' => Order::awaitingVerification()->count(),
+            'refundsDue' => Order::awaitingRefund()->count(),
             'pendingReviews' => Review::where('is_approved', false)->count(),
             'chart' => $chart,
             'topProducts' => OrderItem::query()

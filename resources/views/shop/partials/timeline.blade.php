@@ -1,7 +1,8 @@
 {{-- Order status timeline. Needs $order with histories. Staff notes are intentionally not shown. --}}
 @php
     $statuses = \App\Models\Order::STATUSES;
-    $reachedAt = $order->histories->keyBy('status')->map->created_at;
+    // first row per status: later rows (rider notes, payment checks) reuse the status
+    $reachedAt = $order->histories->unique('status')->keyBy('status')->map->created_at;
     $icons = ['pending' => 'bag', 'confirmed' => 'check', 'packing' => 'box', 'out_for_delivery' => 'truck', 'completed' => 'home', 'cancelled' => 'close'];
 
     if ($order->status === 'cancelled') {

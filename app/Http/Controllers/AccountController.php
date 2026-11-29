@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\KeepsThisDeviceSignedIn;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Models\Order;
 use App\Services\OrderService;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
 {
+    use KeepsThisDeviceSignedIn;
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -63,9 +66,7 @@ class AccountController extends Controller
             'password.different' => 'নতুন পাসওয়ার্ডটি আগেরটির থেকে ভিন্ন হতে হবে।',
         ]);
 
-        // a new remember token signs out "remember me" cookies on other devices
-        $request->user()->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
-        $request->session()->regenerate();
+        $this->changeOwnPassword($request, $request->user(), ['password' => $data['password']]);
 
         return redirect()->route('account.index')->with('success', 'পাসওয়ার্ড পরিবর্তন হয়েছে।');
     }

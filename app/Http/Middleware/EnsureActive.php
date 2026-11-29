@@ -20,6 +20,14 @@ class EnsureActive
             return redirect()->route('login')->with('error', 'আপনার অ্যাকাউন্টটি বন্ধ করা হয়েছে।');
         }
 
-        return $next($request);
+        $signedIn = (bool) $request->user();
+        $response = $next($request);
+
+        // after logout the back button must not show private pages from the browser cache
+        if ($signedIn) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
+
+        return $response;
     }
 }

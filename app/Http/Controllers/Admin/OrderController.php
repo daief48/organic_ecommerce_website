@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Shop\CheckoutController;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderService;
@@ -21,15 +22,19 @@ class OrderController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'payment' => ['nullable', Rule::in(['unverified', 'refund'])],
         ]);
 
         $query = Order::query()
             ->when($filters['q'] ?? null, function ($query, $term) {
                 $like = '%'.addcslashes(trim($term), '%_\\').'%';
+                // stored numbers are latin digits without +88 or separators
+                $phone = '%'.addcslashes(CheckoutController::normalisePhone($term) ?: $term, '%_\\').'%';
                 $query->where(fn ($q) => $q->where('order_number', 'like', $like)
                     ->orWhere('customer_name', 'like', $like)
-                    ->orWhere('phone', 'like', $like));
+                    ->orWhere('phone', 'like', $phone));
             })
+            ->when($filters['payment'] ?? null, fn ($q, $payment) => $payment === 'refund' ? $q->awaitingRefund() : $q->awaitingVerification())
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to));
 
@@ -42,15 +47,19 @@ class OrderController extends Controller
             ->withQueryString();
 
         $unverifiedCount = Order::awaitingVerification()->count();
+        $refundCount = Order::awaitingRefund()->count();
         $risks = app(RiskService::class)->assessMany($orders->getCollection());
 
-        return view('admin.orders.index', compact('orders', 'counts', 'filters', 'unverifiedCount', 'risks'));
+        return view('admin.orders.index', compact('orders', 'counts', 'filters', 'unverifiedCount', 'refundCount', 'risks'));
     }
 
     public function show(Order $order)
     {
         $order->load(['items', 'histories.user', 'zone', 'deliveryPerson', 'user']);
-        $riders = User::where('role', 'delivery')->where('is_active', true)->orderBy('name')->get();
+        // the assigned rider stays listed even if disabled since, so saving does not unassign silently
+        $riders = User::where(fn ($q) => $q->where('role', 'delivery')->where('is_active', true))
+            ->when($order->delivery_user_id, fn ($q, $id) => $q->orWhere('id', $id))
+            ->orderBy('name')->get();
 
         $risk = app(RiskService::class)->assess($order);
         $pastOrders = Order::where('phone', $order->phone)->where('id', '!=', $order->id)->latest('id')->take(5)->get();
@@ -111,6 +120,10 @@ class OrderController extends Controller
     /** Record the outcome of a confirmation call. */
     public function call(Request $request, Order $order)
     {
+        if (in_array($order->status, ['completed', 'cancelled'], true)) {
+            return back()->with('error', 'সম্পন্ন বা বাতিল অর্ডারে কলের তথ্য রাখা যাবে না।');
+        }
+
         $data = $request->validate([
             'call_status' => ['required', Rule::in(array_keys(Order::CALL_STATUSES))],
             'call_note' => ['nullable', 'string', 'max:200'],

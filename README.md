@@ -32,6 +32,36 @@ php artisan storage:link
 
 চারপাশের সাদা অংশ নিজে থেকেই কেটে যায়।
 
+## ইমেইল (SMTP) সেটআপ
+
+গ্রাহক চেকআউটে ইমেইল দিলে অর্ডার করার সময় এবং অর্ডারের অবস্থা বদলালে ইমেইল যায়। শুরুতে `MAIL_MAILER=log` থাকে, অর্থাৎ মেইল পাঠানো হয় না, শুধু `storage/logs/laravel.log` ফাইলে লেখা হয়। আসল মেইল পাঠাতে `.env` ফাইলে আপনার মেইল সেবার তথ্য দিন:
+
+```
+MAIL_MAILER=smtp
+MAIL_SCHEME=null
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=orders@yourdomain.com
+MAIL_PASSWORD="আপনার পাসওয়ার্ড"
+MAIL_FROM_ADDRESS="orders@yourdomain.com"
+MAIL_FROM_NAME="${APP_NAME}"
+MAIL_TIMEOUT=10
+```
+
+- পোর্ট 587 হলে `MAIL_SCHEME=null`, পোর্ট 465 হলে `MAIL_SCHEME=smtps`।
+- `MAIL_FROM_ADDRESS` অবশ্যই বদলান। বেশিরভাগ সেবায় এটি `MAIL_USERNAME`-এর ঠিকানা বা যাচাই করা ডোমেইনের হতে হয়।
+- Gmail ব্যবহার করলে `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, আর সাধারণ পাসওয়ার্ডের বদলে Google অ্যাকাউন্টের App Password দিন।
+- মেইলে প্রেরকের নাম আসে `MAIL_FROM_NAME` থেকে; অ্যাডমিন সেটিংসে দোকানের নাম বদলালে এটি নিজে থেকে বদলায় না।
+- `MAIL_TIMEOUT`: মেইল সার্ভার সাড়া না দিলে কত সেকেন্ড অপেক্ষা করা হবে।
+
+`.env` বদলানোর পর `php artisan config:clear` চালান, তারপর পরীক্ষা করুন:
+
+```
+php artisan shop:test-mail you@example.com
+```
+
+পাঠাতে না পারলে কমান্ডটি কারণ দেখায়। মেইল না গেলেও অর্ডার আটকায় না, তবে চেকআউট কিছুটা ধীর হতে পারে; ব্যর্থতার বিবরণ লগ ফাইলে থাকে।
+
 ## পরীক্ষামূলক অ্যাকাউন্ট (পাসওয়ার্ড: `password`)
 
 | ভূমিকা | মোবাইল | কী করতে পারেন |
@@ -46,7 +76,7 @@ php artisan storage:link
 
 - `php artisan migrate:fresh --seed` দিয়ে নমুনা অর্ডার মুছুন (সব ডাটা মুছে যায়), তারপর সব পাসওয়ার্ড বদলান ও অপ্রয়োজনীয় অ্যাকাউন্ট মুছুন।
 - পণ্য, দাম, উৎস, ছবি, ফোন, ঠিকানা, বিকাশ/নগদ নম্বর আসল তথ্য দিয়ে বদলান (এখনকার সব তথ্য নমুনা)।
-- `.env`: `APP_ENV=production`, `APP_DEBUG=false`, আসল `APP_URL`, শক্ত DB পাসওয়ার্ড, আসল SMTP (এখন ইমেইল শুধু লগে লেখা হয়)।
+- `.env`: `APP_ENV=production`, `APP_DEBUG=false`, আসল `APP_URL`, শক্ত DB পাসওয়ার্ড, আসল SMTP (উপরে "ইমেইল (SMTP) সেটআপ" দেখুন; এখন ইমেইল শুধু লগে লেখা হয়)।
 
 ## সীমাবদ্ধতা
 

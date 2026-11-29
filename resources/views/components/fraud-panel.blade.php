@@ -23,7 +23,7 @@
         <p class="mt-3 flex items-center gap-2 rounded-2xl bg-leaf-50 px-4 py-3 text-leaf-800"><x-icon name="check" class="size-4" /> কোনো ঝুঁকির লক্ষণ পাওয়া যায়নি।</p>
     @endif
 
-    <p class="mt-4 font-semibold text-leaf-900">এই নম্বরের আগের হিসাব</p>
+    <p class="mt-4 font-semibold text-leaf-900">{{ $order->user_id ? 'এই গ্রাহকের আগের হিসাব' : 'এই নম্বরের আগের হিসাব' }}</p>
     <dl class="fraud-counts mt-2">
         @foreach (['total' => 'মোট অর্ডার', 'completed' => 'সম্পন্ন', 'pending' => 'অপেক্ষমাণ', 'cancelled' => 'বাতিল', 'fault' => 'গ্রাহকের কারণে বাতিল'] as $key => $label)
             <div @class(['is-good' => $key === 'completed' && $history[$key] > 0, 'is-bad' => $key === 'fault' && $history[$key] > 0])><dt>{{ $label }}</dt><dd>{{ bn($history[$key]) }}</dd></div>

@@ -17,7 +17,9 @@ class CustomerController extends Controller
         $customers = User::where('role', 'customer')
             ->when($search !== '', function ($query) use ($search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('email', 'like', $like));
+                // stored numbers are latin digits without +88 or separators
+                $phone = '%'.addcslashes(CheckoutController::normalisePhone($search) ?: $search, '%_\\').'%';
+                $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('phone', 'like', $phone)->orWhere('email', 'like', $like));
             })
             ->withCount('orders')
             ->withSum(['orders as spent' => fn ($q) => $q->where('status', 'completed')], 'total')
@@ -27,7 +29,7 @@ class CustomerController extends Controller
 
         $stats = [
             'total' => User::where('role', 'customer')->count(),
-            'recent' => User::where('role', 'customer')->where('created_at', '>=', now()->subDays(30))->count(),
+            'recent' => User::where('role', 'customer')->where('created_at', '>=', today()->subDays(29))->count(),
             'ordered' => User::where('role', 'customer')->has('orders')->count(),
             'inactive' => User::where('role', 'customer')->where('is_active', false)->count(),
         ];

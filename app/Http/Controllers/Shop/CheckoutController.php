@@ -67,6 +67,9 @@ class CheckoutController extends Controller
             'payment_method' => ['required', Rule::in(array_keys($this->paymentMethods()))],
             'transaction_id' => ['nullable', 'required_if:payment_method,bkash,nagad', 'string', 'min:6', 'max:60', 'regex:/^[A-Za-z0-9]+$/'],
             'note' => ['nullable', 'string', 'max:500'],
+            // the totals the page showed, per delivery zone
+            'quoted' => ['nullable', 'array'],
+            'quoted.*' => ['numeric'],
             'advance_method' => ['nullable', 'required_with:advance_transaction_id', Rule::in(array_keys(array_diff_key($this->paymentMethods(), ['cod' => 0])))],
             'advance_transaction_id' => ['nullable', 'string', 'min:6', 'max:60', 'regex:/^[A-Za-z0-9]+$/'],
         ], [

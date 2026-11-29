@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Auth\KeepsThisDeviceSignedIn;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
 {
+    use KeepsThisDeviceSignedIn;
+
     public const ROLES = ['owner', 'manager', 'stock', 'delivery'];
 
     public function index()
@@ -57,11 +61,19 @@ class StaffController extends Controller
             return back()->withInput($request->except('password'))->with('error', 'নিজের ভূমিকা পরিবর্তন বা নিজেকে নিষ্ক্রিয় করা যাবে না।');
         }
 
-        $saved = DB::transaction(function () use ($staff, $data, $losesAccess) {
+        $saved = DB::transaction(function () use ($request, $staff, $data, $losesAccess) {
             if ($losesAccess && $this->isLastActiveOwner($staff)) {
                 return false;
             }
-            $staff->update($data);
+            if (isset($data['password']) && $staff->is($request->user())) {
+                $this->changeOwnPassword($request, $staff, $data);
+            } else {
+                // a password reset must also end "remember me" logins on other devices
+                if (isset($data['password'])) {
+                    $staff->forceFill(['remember_token' => Str::random(60)]);
+                }
+                $staff->update($data);
+            }
 
             return true;
         });

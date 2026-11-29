@@ -28,3 +28,4 @@
         @endunless
     @endif
 </dl>
+<x-refund-note :order="$order" />

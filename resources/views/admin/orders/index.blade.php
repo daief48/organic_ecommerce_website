@@ -11,8 +11,14 @@
         <x-ops-stat label="প্রক্রিয়াধীন" :value="bn($inProgress)" icon="truck" tone="sky" hint="নিশ্চিত থেকে ডেলিভারি পর্যন্ত" />
         <x-ops-stat label="সম্পন্ন" :value="bn($counts['completed'] ?? 0)" icon="check" tone="leaf" hint="গ্রাহকের হাতে পৌঁছেছে"
             :href="route('admin.orders.index', $query + ['status' => 'completed'])" />
-        <x-ops-stat label="পেমেন্ট যাচাই বাকি" :value="bn($unverifiedCount)" icon="shield" tone="clay" hint="সব অর্ডার মিলিয়ে, বাতিল বাদে" />
+        <x-ops-stat label="পেমেন্ট যাচাই বাকি" :value="bn($unverifiedCount)" icon="shield" tone="clay" hint="সব অর্ডার মিলিয়ে, বাতিল বাদে" :href="route('admin.orders.index', ['payment' => 'unverified'])" />
     </div>
+
+    @if ($refundCount)
+        <a href="{{ route('admin.orders.index', ['payment' => 'refund']) }}" class="mb-4 flex items-center gap-3 rounded-2xl border border-clay-500 bg-clay-100 px-4 py-3 text-sm font-semibold text-clay-600 transition hover:-translate-y-0.5">
+            <x-icon name="shield" class="size-5 shrink-0" /> <span class="min-w-0 flex-1">{{ bn($refundCount) }}টি বাতিল অর্ডারে টাকা ফেরতের সিদ্ধান্ত বাকি</span> <x-icon name="arrow" class="size-4 shrink-0" />
+        </a>
+    @endif
 
     <nav class="ops-tabs mb-4" aria-label="অর্ডারের অবস্থা">
         <a href="{{ route('admin.orders.index', $query) }}" class="ops-tab {{ $current ? '' : 'is-active' }}" @if(! $current) aria-current="page" @endif>সব <b>{{ bn($counts->sum()) }}</b></a>
@@ -23,6 +29,7 @@
 
     <form method="GET" class="card card-body mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
         @if ($current)<input type="hidden" name="status" value="{{ $current }}">@endif
+        @if ($filters['payment'] ?? null)<input type="hidden" name="payment" value="{{ $filters['payment'] }}">@endif
         <x-field name="q" label="খুঁজুন" :value="$filters['q'] ?? ''" placeholder="অর্ডার নং, নাম বা ফোন" />
         <x-field name="from" type="date" label="শুরুর তারিখ" :value="$filters['from'] ?? ''" />
         <x-field name="to" type="date" label="শেষ তারিখ" :value="$filters['to'] ?? ''" />
@@ -60,6 +67,11 @@
                             </td>
                             <td>
                                 <x-status-badge :status="$order->payment_status" />
+                                @if ($order->refundIsPending())
+                                    <span class="badge badge-red mt-1">ফেরত বাকি</span>
+                                @elseif ($order->refund_status === 'refunded')
+                                    <span class="badge badge-green mt-1">ফেরত দেওয়া</span>
+                                @endif
                                 @if ($order->status !== 'cancelled' && $order->payment_status !== 'paid' && $order->advanceIsPending())
                                     <span class="badge badge-yellow mt-1">অগ্রিম যাচাই বাকি</span>
                                 @endif

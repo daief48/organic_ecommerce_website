@@ -4,6 +4,8 @@
         $discount = $cart->discount();
         $fees = $zones->mapWithKeys(fn ($zone) => [$zone->id => $cart->deliveryFee((float) $zone->fee)]);
         $selectedZone = (int) old('delivery_zone_id', $zones->first()?->id);
+        // the chosen zone may have been switched off since the form was sent
+        $selectedZone = $zones->contains('id', $selectedZone) ? $selectedZone : (int) $zones->first()?->id;
         $method = old('payment_method', 'cod');
         $method = isset($methods[$method]) ? $method : 'cod';
 
@@ -64,6 +66,9 @@
         <form method="POST" action="{{ route('checkout.store') }}" class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_24rem]"
               x-data="{ sending: false }" @submit="sending = true" @pageshow.window="sending = false">
             @csrf
+            @foreach ($zones as $zone)
+                <input type="hidden" name="quoted[{{ $zone->id }}]" value="{{ number_format($subtotal - $discount + $fees[$zone->id], 2, '.', '') }}">
+            @endforeach
             <div class="space-y-6">
                 {{-- phones: the total follows along while the form is filled in --}}
                 <a href="#order-confirm" class="sticky top-[4.5rem] z-30 flex items-center justify-between rounded-full bg-leaf-800 px-5 py-2.5 text-sm font-semibold text-white shadow-lift sm:top-[5.5rem] lg:hidden">

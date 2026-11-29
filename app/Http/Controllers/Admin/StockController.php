@@ -9,6 +9,7 @@ use App\Models\StockMovement;
 use App\Services\StockService;
 use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class StockController extends Controller
@@ -28,6 +29,9 @@ class StockController extends Controller
 
         return view('admin.stock.index', [
             'variants' => $variants,
+            // whole product totals: a filter or page break may show only some of its variants
+            'productTotals' => ProductVariant::whereIn('product_id', $variants->pluck('product_id'))
+                ->selectRaw('product_id, SUM(stock) as total')->groupBy('product_id')->pluck('total', 'product_id'),
             'categories' => Category::orderBy('sort_order')->orderBy('name')->pluck('name', 'id'),
             'totalCount' => ProductVariant::count(),
             'unitCount' => (int) ProductVariant::sum('stock'),
@@ -70,13 +74,24 @@ class StockController extends Controller
             'mode' => ['required', 'in:add,remove,set'],
             'quantity' => ['required', 'integer', $request->input('mode') === 'set' ? 'min:0' : 'min:1', 'max:1000000'],
             'note' => ['nullable', 'string', 'max:255'],
+            'submission' => ['nullable', 'string', 'max:64'],
         ], [], ['mode' => 'কাজের ধরন', 'quantity' => 'পরিমাণ', 'note' => 'নোট']);
 
         $quantity = (int) $data['quantity'];
         $note = $data['note'] ?? null;
+        // the dialog sends a new token each time it opens, so a repeat of one form is told apart from a second adjustment
+        $claim = isset($data['submission'])
+            ? 'stock-adjust:'.sha1(json_encode([$variant->id, $data['submission'], $data['mode'], $quantity, $note]))
+            : null;
 
         try {
-            DB::transaction(function () use ($stock, $variant, $data, $quantity, $note, $request) {
+            $applied = DB::transaction(function () use ($stock, $variant, $data, $quantity, $note, $claim, $request) {
+                // database store on purpose: the unique key makes a simultaneous repeat wait for this
+                // transaction, and a failed adjustment rolls the claim back
+                if ($claim && ! Cache::store('database')->add($claim, true, now()->addDay())) {
+                    return false;
+                }
+
                 [$change, $type] = match ($data['mode']) {
                     'add' => [$quantity, 'in'],
                     'remove' => [-$quantity, 'out'],
@@ -89,9 +104,15 @@ class StockController extends Controller
                 }
 
                 $stock->change($variant, $change, $type, $request->user(), $note);
+
+                return true;
             });
         } catch (DomainException $e) {
             return back()->with('error', $e->getMessage());
+        }
+
+        if (! $applied) {
+            return back()->with('success', 'এই সমন্বয়টি আগেই সংরক্ষণ করা হয়েছে, দ্বিতীয়বার প্রয়োগ হয়নি। বর্তমান মজুত: '.bn($variant->refresh()->stock));
         }
 
         return back()->with('success', 'মজুত হালনাগাদ হয়েছে। বর্তমান মজুত: '.bn($variant->stock));

@@ -11,7 +11,10 @@ class TrackController extends Controller
     /** Looks an order up only when both the order number and its phone number match. */
     public function index(Request $request)
     {
-        $number = is_string($request->query('order_number')) ? strtoupper(trim($request->query('order_number'))) : '';
+        // Bengali digits are accepted, as in the phone field
+        $number = is_string($request->query('order_number'))
+            ? strtoupper(trim(strtr($request->query('order_number'), ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9'])))
+            : '';
         $phone = CheckoutController::normalisePhone($request->query('phone'));
         $searched = $number !== '' && $phone !== '';
 

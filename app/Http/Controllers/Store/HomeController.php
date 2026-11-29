@@ -22,6 +22,7 @@ class HomeController extends Controller
             ->whereColumn('compare_price', '>', 'price')
             ->whereIn('product_id', ProductController::orderableNow(ProductController::visible())->select('products.id'))
             ->get()
+            ->filter(fn (ProductVariant $v) => $v->discountPercent() > 0) // a saving that rounds to 0% is not an offer
             ->sortByDesc(fn (ProductVariant $v) => $v->discountPercent())
             ->unique('product_id')
             ->take(4)

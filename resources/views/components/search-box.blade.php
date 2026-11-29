@@ -1,7 +1,7 @@
 {{-- Product search with a suggestion dropdown (Alpine "search" in app.js). Without JS it is a plain search form. --}}
 <div {{ $attributes->merge(['class' => 'relative']) }} x-data="search('{{ route('search.suggest') }}')" @click.outside="show = false" @focusout="if (! $el.contains($event.relatedTarget)) show = false">
     <form action="{{ route('products.index') }}">
-        <input x-ref="input" x-model="term" type="search" name="q" value="{{ request('q') }}" placeholder="পণ্য খুঁজুন..." autocomplete="off" aria-label="পণ্য খুঁজুন" class="input rounded-full pr-10"
+        <input x-ref="input" x-model="term" type="search" name="q" value="{{ is_string($q = request('q')) ? $q : '' }}" placeholder="পণ্য খুঁজুন..." autocomplete="off" aria-label="পণ্য খুঁজুন" class="input rounded-full pr-10"
                @focus="focus()" @input="type()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter="go($event)" @keydown.escape.prevent="show = false">
         <button class="absolute right-3 top-1/2 -translate-y-1/2 text-leaf-600" aria-label="খুঁজুন"><x-icon name="search" class="size-4" /></button>
     </form>
